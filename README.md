@@ -10,12 +10,12 @@ Flies like a small homebuilt (think BD-5): 70 hp, 410 lb empty, 720 lb max
   ignition key to BOTH, then hold the red START button. CTRL+E still works too
 - With 1 notch of flaps, rotate at 65-70kias
 - Climb at 95kias
-- Cruise around 140-150ktas
+- Cruise at 8500ft, prop full forward: 130ktas (114kias) at 65% throttle, 171ktas (151kias) at full throttle
 - With full flaps, approach at 75-80kias
 - Stalls clean around 65kias
 - Limits: flaps 100, gear 120, never exceed 190
 
-These speeds are calculated, adjust them after flying it
+The cruise speeds were measured in X-Plane 11. The others are calculated, adjust them after flying it
 
 # Cockpit
 
