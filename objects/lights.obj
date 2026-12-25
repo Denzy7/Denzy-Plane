@@ -1,0 +1,23 @@
+A
+800
+OBJ
+
+TEXTURE
+POINT_COUNTS 0 0 0 0
+
+LIGHT_PARAM airplane_nav_left_size -2.2479 -0.0183 1.3289 0.5 -0.4
+LIGHT_PARAM airplane_nav_right_size 2.2479 -0.0183 1.3289 0.5 0.4
+LIGHT_PARAM airplane_nav_tail_size 0.0000 0.0152 3.6728 0.5 0.4
+LIGHT_PARAM airplane_beacon_rotate 0.0000 0.9571 3.2918 0.6 0
+LIGHT_PARAM airplane_strobe_dir -2.2784 -0.0183 1.4478 0 0 0 0 1.6 -0.51 0 0 0.48
+LIGHT_PARAM airplane_strobe_sp -2.2784 -0.0183 1.4478 1 1 1 0 5.5 -1 0 0 1
+LIGHT_PARAM airplane_strobe_dir 2.2784 -0.0183 1.4478 0 0 0 0 1.6 0.51 0 0 0.48
+LIGHT_PARAM airplane_strobe_sp 2.2784 -0.0183 1.4478 1 1 1 0 5.5 1 0 0 1
+LIGHT_PARAM airplane_landing_core -0.0823 -0.1372 0.0762 0 0 -1 0 0.2
+LIGHT_PARAM airplane_landing_flare -0.0823 -0.1372 0.0762 0 0 -1 0 2.5
+LIGHT_PARAM airplane_landing_glow -0.0823 -0.1372 0.0762 0 0 -1 0 0.4
+LIGHT_PARAM airplane_landing_sp -0.0823 -0.1372 0.0762 1 1 1 0 300 0.95
+LIGHT_PARAM airplane_taxi_core 0.0823 -0.1372 0.0762 0 0 -1 0 0.2
+LIGHT_PARAM airplane_taxi_flare 0.0823 -0.1372 0.0762 0 0 -1 0 2.5
+LIGHT_PARAM airplane_taxi_glow 0.0823 -0.1372 0.0762 0 0 -1 0 0.4
+LIGHT_PARAM airplane_taxi_sp 0.0823 -0.1372 0.0762 1 1 1 0 200 0.93

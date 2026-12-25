@@ -2,3 +2,5 @@
 !.gitignore
 *~
 *prefs.txt
+__pycache__/
+*.blend1
