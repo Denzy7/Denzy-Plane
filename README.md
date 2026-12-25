@@ -8,14 +8,15 @@ Flies like a small homebuilt (think BD-5): 70 hp, 410 lb empty, 720 lb max
 
 - Start: BATT, ALT, AVION and FUEL P on, fuel selector BOTH, mixture and prop forward, throttle open a little,
   ignition key to BOTH, then hold the red START button. CTRL+E still works too
-- With 1 notch of flaps, rotate at 65-70kias
+- With 1 notch of flaps, start raising the nose at 68kias. Lifts off around 80kias after 2550ft, 3400ft to clear 50ft (675 lb, 5300ft elevation)
 - Climb at 95kias
-- Cruise at 8500ft, prop full forward: 130ktas (114kias) at 65% throttle, 171ktas (151kias) at full throttle
-- With full flaps, approach at 75-80kias
-- Stalls clean around 65kias
+- Cruise at 8500ft, prop full forward: 130ktas (114kias) at 65% throttle, 171ktas (151kias) at full throttle. Measured at 480 lb (no pilot weight), a bit slower when loaded
+- With full flaps, approach at 80kias. Keep a little power on until just above the runway, it sinks fast at idle
+- Stalls at 65kias clean (horn at 72, the right wing drops) and 62kias with gear and full flaps (horn at 63, it just sinks). Measured at 660 lb, add 3kt at 720 lb
+- Going around: get the flaps and gear up early, it barely climbs with everything down
 - Limits: flaps 100, gear 120, never exceed 190
 
-The cruise speeds were measured in X-Plane 11. The others are calculated, adjust them after flying it
+The takeoff, cruise, approach and stall numbers were measured in X-Plane 11 with no wind. The limits are calculated
 
 # Cockpit
 
@@ -54,3 +55,5 @@ The Plane Maker shapes are only hidden, they still do the flying. If you resize 
 
 - Expect some yaw in the takeoff roll
 - A fixed aileron tab (Plane Maker, `_ailn_tab`) holds the wings level at cruise power. Expect a slight left roll at full power and a slight right roll at idle, like any small single
+- In the outside view the tail can look cut off. X-Plane hides anything very close to the camera and this plane is tiny, just move the camera back
+- APR picks up the localizer but may fly beside it, watch the centreline

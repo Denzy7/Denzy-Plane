@@ -21084,7 +21084,7 @@ P acf/_ailn_tab 0.031000000
 P acf/_ailn_trim_time 20.0
 P acf/_ailn_up_trim 5.0
 P acf/_airbus_FBW 0
-P acf/_alt_always_armed 0
+P acf/_alt_always_armed 1
 P acf/_alt_hard_locked_on_cws 0
 P acf/_alta_x_ctr 0.0
 P acf/_anchor_xyz_acf/0 0.0
