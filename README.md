@@ -56,4 +56,5 @@ The Plane Maker shapes are only hidden, they still do the flying. If you resize 
 - Expect some yaw in the takeoff roll
 - A fixed aileron tab (Plane Maker, `_ailn_tab`) holds the wings level at cruise power. Expect a slight left roll at full power and a slight right roll at idle, like any small single
 - In the outside view the tail can look cut off. X-Plane hides anything very close to the camera and this plane is tiny, just move the camera back
-- APR picks up the localizer but may fly beside it, watch the centreline
+- The autopilot does not control the throttle. Keep about 95kias level and 80kias on approach, it lets go when the stall horn sounds
+- Keep your hands off the yoke while the autopilot is on. It seems to trim against you, and the nose can drop when it disconnects
