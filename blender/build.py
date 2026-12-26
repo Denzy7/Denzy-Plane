@@ -802,4 +802,5 @@ tube('tab_arm', [tb(0, 0, -.058), tb(.02, -.03, -.11), (.53, -.30, 3.79), (.66, 
 box('tab_clamp', (.79, YCN+.012, 3.86), (.075, .024, .10), 'dark', 'int', bevel=.006, anim=IN); cyl('tab_screw', (.79, YCN+.022, 3.86), (.79, YCN+.045, 3.86), .016, 'metal', 'int', n=12, anim=IN)
 
 exec(open(HERE+'/extras.py').read())
+exec(open(HERE+'/cabin.py').read())
 exec(open(HERE+'/finish.py').read())

@@ -241,7 +241,7 @@ DX = (RES, RES//4)
 if not NOBAKE:
     a, nr = paint(IN, 'int'); a4 = np.dstack([a, np.ones(a.shape[:2])]); d = np.asarray(lib.dec_img.resize(DX, Image.LANCZOS))/255.; a4[-DX[1]:] = d
     nr[-DX[1]:] = (.5, .5, 0, .30); save(a4, 'interior.png'); save(nr, 'interior_NRM.png')
-    l = np.zeros(a.shape); l[-DX[1]:] = np.asarray(lib.dec_lit.resize(DX, Image.LANCZOS))/255.; save(l, 'interior_LIT.png'); tick('painted int')
+    l = lit_mats(IN); l[-DX[1]:] = np.asarray(lib.dec_lit.resize(DX, Image.LANCZOS))/255.; save(l, 'interior_LIT.png'); tick('painted int')
     save(lit_mats(EXB)[::4, ::4], 'exterior_LIT.png'); a, nr = paint(EXB, 'ext'); save(a, 'exterior.png'); save(nr, 'exterior_NRM.png'); del a, nr; tick('painted ext')
     for n_ in [k for k in SCH if k]:
         q = ROOT+'/liveries/'+n_+'/objects'; os.makedirs(q, exist_ok=True); a, nr = paint(EXB, 'ext', n_); save(a, '../liveries/'+n_+'/objects/exterior.png')
@@ -273,7 +273,7 @@ TMP = []
 PBR = lambda t: ['TEXTURE_NORMAL '+t.replace('../', ''), 'GLOBAL_specular 1.0', 'NORMAL_METALNESS']
 IB = I2+'electrical/instrument_brightness_ratio_manual[0]'
 # X-Plane only makes manipulators clickable in the _cockpit.obj, so the whole interior goes there
-export(ROOT+'/DenzyPlane2_cockpit.obj', merge_static(by('int', 'ckp')), 'objects/interior.png', 'objects/interior_LIT.png', PBR('../objects/interior_NRM.png'), base_light=IB)
+export(ROOT+'/DenzyPlane2_cockpit.obj', merge_static(by('int', 'ckp')), 'objects/interior.png', 'objects/interior_LIT.png', PBR('../objects/interior_NRM.png'), base_light=IB, tail=GLOW)
 export(OUT+'/exterior.obj', merge_static(by('ext')), 'exterior.png', 'exterior_LIT.png', PBR('exterior_NRM.png'), base_light=F2+'lights/nav_lights_brightness_ratio[0]')
 export(OUT+'/extras.obj', merge_static(by('pil', 'gnd')), 'extras.png', None, PBR('extras_NRM.png'))
 export(OUT+'/glass_out.obj', by('gout'), 'glass_out.png', None, ['GLOBAL_specular 1.0', 'BLEND_GLASS'])

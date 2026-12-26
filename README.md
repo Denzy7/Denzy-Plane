@@ -33,6 +33,7 @@ The takeoff, cruise, approach and stall numbers were measured in X-Plane 11 with
 - Standby airspeed, horizon and altimeter (shows the height and the pressure setting in inches and hPa), compass, warning lights
 - Panel: ignition key, battery / alternator / avionics / fuel pump / pitot heat, lights, gear, dimmers
 - Left side: throttle, prop, mixture, flaps, pitch trim wheel, canopy handle
+- Night: the FLOOD knob dims two lamps on the canopy frame, the strips over the consoles and the foot light. PANEL and AVIONICS dim the labels and the screens. The lamps need X-Plane's visual effects on high (HDR)
 - Right side: fuel selector and cut off, parking brake, radio volume (the breakers are just for looks)
 
 If the screens are dark: BATT, ALT and AVION on
