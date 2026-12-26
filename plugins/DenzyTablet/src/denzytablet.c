@@ -1,4 +1,4 @@
-/* The tablet in the cockpit: checklists, switches, the covers and chocks outside, flight data, and AviTab if it is installed.
+/* The tablet in the cockpit: checklists, switches, the covers and chocks outside, flight data, and AviTab if it is installed. Also moves the sun visor and the dancer.
    Draws its own 800x560 picture into the plane's panel texture. AviTab gets the top 800x480 of that place (see AviTab.json). */
 #include <stdio.h>
 #include <stdlib.h>
@@ -419,12 +419,28 @@ static void cover(void) {
     } else if (l != L0 || t != T0 || r != R0 || b != B0) XPLMSetWindowGeometry(win, l, t, r, b);
     L0 = l; T0 = t; R0 = r; B0 = b;
 }
+/* ------------------------------------------------------------------ sun visor and the dancer on the glareshield. Only for looks */
+static Ref TOY[5] = {{"sim/flightmodel/position/R", 0, 0}, {"sim/flightmodel/position/P", 0, 0}, {"sim/flightmodel/forces/g_side", 0, 0}, {"sim/flightmodel/forces/g_nrml", 0, 0}, {"sim/time/paused", 0, 0}};
+static int shade; static float shadepos, lean, leanv, hips, hipsv, dance, gwas;
+static float lim(float v, float m) { return v > m ? m : v < -m ? -m : v; }
+static void spring(float *x, float *v, float to, float hz, float damp, float dt) { float w = 6.2832f*hz; *v += (w*w*(to-*x)-2*damp*w**v)*dt; *x = lim(*x+*v*dt, 1); if (fabsf(*x) >= 1) *v *= -.3f; }
+static void toys(float dt) {
+    shadepos = shade ? fminf(1, shadepos+dt*2.2f) : fmaxf(0, shadepos-dt*2.2f);
+    if (get(&TOY[4]) > 0) return;
+    /* she stands on a spring: leans out of the turn, swings on after it, bobs in bumps, and dances a little with the engine */
+    float to = lim(-get(&TOY[0])/9-get(&TOY[1])/90, .8f)+lim(get(&TOY[2])*1.5f, .5f), g = get(&TOY[3]);
+    if (gwas) hipsv += lim((g-gwas)*3, 2);
+    gwas = g; if (V(BURN) > 0) { dance += dt*6.2832f*.9f; if (dance > 6.2832f) dance -= 6.2832f; }
+    float swing = V(BURN) > 0 ? .28f*sinf(dance) : 0;
+    for (int i = 0; i < 4; i++) { spring(&lean, &leanv, to, 1.5f, .10f, dt/4); spring(&hips, &hipsv, swing-to*.5f+lean*.6f, 2.1f, .12f, dt/4); }
+}
 static float loop(float dt, float a, int n, void *u) {
     (void)a; (void)n; (void)u; static float t; int out = !still();
     for (int i = 0; i < NOUT; i++) if (out) hand[i] = 0;                                 /* on the move: everything away, pilot in */
     float want = held && !V(EXTERNAL); walk = walking(); cam_ext = V(EXTERNAL) > 0;
     if (dt > .1f) dt = .1f;
     pos = want > pos ? fminf(want, pos+dt*2.5f) : fmaxf(want, pos-dt*2.5f); if (cam_ext) pos = 0;
+    toys(dt);
     int av = avi_on();
     if (R[AVEN].r || avitab()) { if ((V(AVEN) > 0) != av) SET(AVEN, av); if (av) { SET(AVPW, 1); SET(AVBR, 1); } }
     if (!av) aviclick(0);
@@ -449,7 +465,9 @@ static void tick_next(void) { if (!nl) return; List *l = &L[cur]; for (int i = 0
 static int onhold(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) { taps++; held = !held; if (held) away = 0; } return 1; }
 static int onaway(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) { away = !away; held = 0; } return 1; }
 static int onnext(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) tick_next(); return 1; }
-static struct { const char *n, *d; XPLMCommandCallback_f f; XPLMCommandRef r; } K[3] = {{"denzy/tablet/hold", "Tablet: hold it up / put it back", onhold, 0}, {"denzy/tablet/remove", "Tablet: take it out / put it in", onaway, 0}, {"denzy/tablet/check_next", "Tablet: tick the next checklist item", onnext, 0}};
+static int onhula(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) { leanv += lean > 0 ? -7 : 7; hipsv += 14; } return 1; }
+#define NK 4
+static struct { const char *n, *d; XPLMCommandCallback_f f; XPLMCommandRef r; } K[NK] = {{"denzy/tablet/hold", "Tablet: hold it up / put it back", onhold, 0}, {"denzy/tablet/remove", "Tablet: take it out / put it in", onaway, 0}, {"denzy/tablet/check_next", "Tablet: tick the next checklist item", onnext, 0}, {"denzy/cabin/hula", "Tap the dancer", onhula, 0}};
 static void onmenu(void *m, void *i) { (void)m; XPLMCommandOnce(K[(intptr_t)i].r); }
 
 PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
@@ -457,6 +475,9 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     XPLMEnableFeature("XPLM_USE_NATIVE_PATHS", 1); fonts();
     /* reloading the plane can start this again with the old memory: begin from nothing */
     win = NULL; caught = ndr = tex = held = away = sent = cur = page = 0; pos = msgt = 0; avclick = NULL; menu = NULL; seen = 0; point = -1; memset(hand, 0, sizeof hand); memset(shown, 0, sizeof shown); for (int i = 0; i < NREF; i++) R[i].r = NULL;
+    for (int i = 0; i < 5; i++) TOY[i].r = NULL;
+    taps = 0;
+    shade = 0; shadepos = lean = leanv = hips = hipsv = dance = gwas = 0;
     char p[1024]; XPLMGetPluginInfo(XPLMGetMyID(), NULL, p, NULL, NULL);          /* <plane>/plugins/DenzyTablet/64/lin.xpl, with \ on Windows */
     for (char *q = p; *q; q++) if (*q == '\\') *q = '/';
     for (int i = 0; i < 4; i++) { char *q = strrchr(p, '/'); if (q) *q = 0; }
@@ -468,10 +489,11 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     }
     static int one = 1;
     own("denzy/tablet/working", g_int, 0, 0, 0, &one); own("denzy/ground/walking", g_int, 0, 0, 0, &walk); own("denzy/tablet/away", g_int, s_bool, 0, 0, &away); own("denzy/tablet/page", g_int, s_page, 0, 0, &page);
-    own("denzy/tablet/held", 0, 0, g_flt, 0, &pos); own("denzy/tablet/brightness", 0, 0, g_light, s_bright, 0); own("denzy/tablet/taps", g_int, 0, 0, 0, &taps);
+    own("denzy/tablet/held", 0, 0, g_flt, 0, &pos); own("denzy/tablet/brightness", 0, 0, g_light, s_bright, 0);
+    own("denzy/tablet/taps", g_int, 0, 0, 0, &taps); own("denzy/cabin/shade", g_int, s_bool, 0, 0, &shade); own("denzy/cabin/shade_pos", 0, 0, g_flt, 0, &shadepos); own("denzy/cabin/hula_lean", 0, 0, g_flt, 0, &lean); own("denzy/cabin/hula_hips", 0, 0, g_flt, 0, &hips);
     int it = XPLMAppendMenuItem(XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), "Tablet", NULL, 0);
     menu = XPLMCreateMenu("Tablet", XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), it, onmenu, NULL);
-    for (long i = 0; i < 3; i++) { K[i].r = XPLMCreateCommand(K[i].n, K[i].d); XPLMRegisterCommandHandler(K[i].r, K[i].f, 1, NULL); XPLMAppendMenuItem(menu, K[i].d+8, (void *)(intptr_t)i, 0); }
+    for (long i = 0; i < NK; i++) { K[i].r = XPLMCreateCommand(K[i].n, K[i].d); XPLMRegisterCommandHandler(K[i].r, K[i].f, 1, NULL); if (i < 3) XPLMAppendMenuItem(menu, K[i].d+8, (void *)(intptr_t)i, 0); }
     return 1;
 }
 PLUGIN_API int XPluginEnable(void) { refresh(); XPLMRegisterDrawCallback(onpanel, xplm_Phase_Gauges, 0, NULL); XPLMRegisterFlightLoopCallback(loop, 1, NULL); return 1; }
@@ -481,7 +503,7 @@ PLUGIN_API void XPluginDisable(void) {
     XPLMUnregisterDrawCallback(onpanel, xplm_Phase_Gauges, 0, NULL); XPLMUnregisterFlightLoopCallback(loop, NULL);
 }
 PLUGIN_API void XPluginStop(void) {
-    for (int i = 0; i < 3; i++) XPLMUnregisterCommandHandler(K[i].r, K[i].f, 1, NULL);
+    for (int i = 0; i < NK; i++) XPLMUnregisterCommandHandler(K[i].r, K[i].f, 1, NULL);
     for (int i = 0; i < ndr; i++) XPLMUnregisterDataAccessor(dr[i]);
     ndr = 0;
     if (menu) XPLMDestroyMenu(menu);

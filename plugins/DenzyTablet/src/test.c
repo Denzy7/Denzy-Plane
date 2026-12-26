@@ -94,6 +94,10 @@ int main(int c, char **v) {
     cmds[0] = 0; w_draw(win, 0); ok(strstr(cmds, "Chocks: click to remove") != 0, "mouse on the chocks from outside"); ok(w_click(win, MX, MY, xplm_MouseDown, 0) && w_click(win, MX, MY, xplm_MouseUp, 0) && !isout(CHOCKS) && isout(TIES), "click takes them away");
     ok(!w_click(win, MX, MY, xplm_MouseDown, 0) && !w_click(win, 100, 1000, xplm_MouseDown, 0), "other clicks go through"); put(CHOCKS, 1); SET(EXTERNAL, 0); SET(HX, 0); SET(HZ, .24f); w_draw(win, 0); ok(spot(MX, MY) < 0, "not from the seat"); SET(HX, -2); w_draw(win, 0); run_loop(1); ok(walk && spot(MX, MY) == CHOCKS, "on foot with WalkAround"); SET(HX, 0); SET(EXTERNAL, 1);
     SET(BURN, 1); w_draw(win, 0); ok(spot(MX, MY) < 0, "nothing to click with the engine on"); SET(EXTERNAL, 0);
-    page = DATA; cur = 5; for (int i = 0; i < 4; i++) { XPluginDisable(); XPluginStop(); XPluginStart(a, b, d); XPluginEnable(); } ok(ndr == 19 && page == CHECK && !cur && nl == 12, "plane reloaded 4 times: starts clean");
+    shade = 1; SET(BURN, 0); run_loop(20); ok(shadepos == 1, "sun visor comes down"); shade = 0; run_loop(20); ok(shadepos == 0, "and goes up");
+    for (int i = 0; i < 5; i++) get(&TOY[i]);
+    float lo = 0, hi = 0, big = 0; set(&TOY[0], 9); for (int i = 0; i < 100; i++) { run_loop(1); lo = fminf(lo, lean); big = fmaxf(big, fabsf(hips)); } ok(lo < -.6f && lean < -.5f, "dancer leans out of a right turn"); set(&TOY[0], 0); for (int i = 0; i < 20; i++) { run_loop(1); hi = fmaxf(hi, lean); } ok(hi > .2f, "swings on after it");
+    run_loop(300); ok(fabsf(lean) < .02f && fabsf(hips) < .02f, "and comes to rest"); onhula(0, xplm_CommandBegin, 0); run_loop(3); ok(fabsf(lean) > .1f, "a tap sets her off"); SET(BURN, 1); run_loop(200); lo = hi = 0; for (int i = 0; i < 40; i++) { run_loop(1); lo = fminf(lo, hips); hi = fmaxf(hi, hips); } ok(hi > .15f && lo < -.15f && hi < .6f, "dances with the engine");
+    page = DATA; cur = 5; for (int i = 0; i < 4; i++) { XPluginDisable(); XPluginStop(); XPluginStart(a, b, d); XPluginEnable(); } ok(ndr == 23 && page == CHECK && !cur && nl == 12, "plane reloaded 4 times: starts clean");
     printf("%d failed\n", bad); return bad;
 }

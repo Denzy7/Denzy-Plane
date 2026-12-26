@@ -9,7 +9,7 @@ ABOARD = [hide(-9, 9, XB), show(1, 9, XB), show(1, 9, XR), show(-1, .5, XK), sho
 # from the cockpit the body shows, but the head would be in the way: it goes far down, and back up when you walk around the plane (WalkAround)
 
 # ================================================================= PILOT
-def blob(name, parts, mat, vox=.010, it=6, ratio=.3, anim=(), cut=None):
+def blob(name, parts, mat, vox=.010, it=6, ratio=.3, anim=(), cut=None, layer='pil', **k):
     """parts: ('c', a, b, ra, rb) tapered capsule, ('e', centre, radii, pitch deg) ellipsoid; melted into one smooth shape"""
     bm = bmesh.new(); S3 = lambda M: bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1, matrix=M)
     for p in parts:
@@ -25,7 +25,7 @@ def blob(name, parts, mat, vox=.010, it=6, ratio=.3, anim=(), cut=None):
     m = o.modifiers.new('d', 'DECIMATE'); m.ratio = ratio
     ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); bm = bmesh.new(); bm.from_mesh(ev.to_mesh()); ev.to_mesh_clear(); bpy.data.objects.remove(o)
     if cut: bmesh.ops.delete(bm, geom=[f for f in bm.faces if cut(pm(f.calc_center_median()))], context='FACES')
-    return finish(name, bm, mat, 'pil', sharp=180, recalc=False, anim=list(anim))
+    return finish(name, bm, mat, layer, sharp=180, recalc=False, anim=list(anim), **k)
 HEAD = FACE+[rot((0, 1.05, 5.80), (0, 1, 0), [(-1, 32), (0, 0), (1, -32)], I2+'controls/yoke_roll_ratio'), rot((0, 1.05, 5.80), (0, 0, 1), [(-1, 7), (0, 0), (1, -7)], I2+'controls/yoke_roll_ratio'),
     rot((0, 1.05, 5.80), (0, 1, 0), [(0, 0), (4, 0), (4.7, 34), (6.4, 38), (7.2, 0), (11, 0), (11.8, -36), (13.6, -30), (14.4, 0), (19, 0)], 'sim/time/total_running_time_sec', 19),        # looks out left and right
     rot((0, 1.20, 5.72), (1, 0, 0), [(0, 0), (8.5, 0), (9, -13), (10.4, -13), (11, 0), (23, 0)], 'sim/time/total_running_time_sec', 23)]       # and down at the panel

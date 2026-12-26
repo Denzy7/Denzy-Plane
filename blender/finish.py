@@ -91,7 +91,7 @@ curve = lambda xs, ys: (lambda f: (lambda T: (lambda q: np.interp(q, T[0], T[1])
 Y_UP = curve([0, 3, 5, 6.5, 7.6, 8.6, 9.4, 10.0, 10.6, 11.0, 11.4, 12], [-.030, .060, .105, .165, .270, .470, .780, 1.20, 1.86, 2.40, 3.05, 4.2])
 Y_LO = curve([0, 3, 5, 6.5, 7.6, 8.6, 9.6, 10.6, 11.4, 12], [-.075, .000, .035, .065, .100, .160, .245, .330, .360, .370])
 # (metalness, gloss) per plain material
-PROP = dict(shirt=(0, .14), shirt2=(0, .14), jeans=(0, .10), skin=(0, .34), hair=(0, .30), boots=(0, .40), shades=(0, .95), headset=(0, .50), safety=(0, .55), rope=(0, .08), cover=(0, .20), ribbon=(0, .22),
+PROP = dict(grass=(0, .25), shirt=(0, .14), shirt2=(0, .14), jeans=(0, .10), skin=(0, .34), hair=(0, .30), boots=(0, .40), shades=(0, .95), headset=(0, .50), safety=(0, .55), rope=(0, .08), cover=(0, .20), ribbon=(0, .22),
             bay=(0, .30), panel=(0, .38), bezel=(0, .50), key=(0, .42), tub=(0, .28), floor=(0, .06), dash=(0, .16), console=(0, .30), metal=(1, .74), dark=(0, .30), knob=(0, .55),
             black=(0, .35), red=(0, .70), blue=(0, .70), orange=(0, .60), white=(0, .65), grey=(0, .4), belt=(0, .18), tyre=(0, .16), prop=(0, .55), exhaust=(1, .42),
             chrome=(1, .93), frame=(0, .55), glassred=(0, .92), glassgreen=(0, .92), lens=(0, .94))

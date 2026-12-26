@@ -34,6 +34,7 @@ The takeoff, cruise, approach and stall numbers were measured in X-Plane 11 with
 - Panel: ignition key, battery / alternator / avionics / fuel pump / pitot heat, lights, gear, dimmers
 - Left side: throttle, prop, mixture, flaps, pitch trim wheel, canopy handle
 - Night: the FLOOD knob dims two lamps on the canopy frame, the strips over the consoles and the foot light. PANEL and AVIONICS dim the labels and the screens. The lamps need X-Plane's visual effects on high (HDR)
+- Sun visor: click it to swing it down or up
 - Right side: fuel selector and cut off, parking brake, radio volume (the breakers are just for looks)
 
 If the screens are dark: BATT, ALT and AVION on
@@ -49,12 +50,13 @@ On an arm over the right knee. Click its edge or the round button to hold it up 
 - AviTab: charts, maps and airports, if the AviTab plugin is installed
 
 It has its own battery. For a key or joystick button: `denzy/tablet/hold`, `denzy/tablet/remove` (take it out) and `denzy/tablet/check_next` (tick the next item). They are in the aircraft menu too.
-The plugin in `plugins/DenzyTablet` draws it. It also does the clicking on chocks and covers. Without the plugin that and the tablet are missing, the rest of the plane works as before.
+The plugin in `plugins/DenzyTablet` draws it. It also does the clicking on chocks and covers, the sun visor and the dancer. Without the plugin those and the tablet are missing, the rest of the plane works as before.
 
 # Looks
 
 - Liveries: Sunburst, Kenya and Bare Metal, next to the standard paint. Pick one under Customize in the aircraft menu
 - A pilot sits in the seat, looks around and moves the stick and throttle with you. From inside you see the body and the hands, not the head
+- A headset hangs on its hook on the right wall. The dancer on the glareshield leans in turns and swings after them. Click her to set her off
 - Parked with the battery and engine off and the parking brake on, the pilot is gone and the chocks, tie-downs, tow bar, pitot cover and inlet plugs are out. Switch BATT on or release the brake and they go away, or choose yourself on the tablet
 - Or click on them from outside to take them away, in an outside view or on foot with the WalkAround plugin
 
