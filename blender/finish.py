@@ -91,7 +91,8 @@ curve = lambda xs, ys: (lambda f: (lambda T: (lambda q: np.interp(q, T[0], T[1])
 Y_UP = curve([0, 3, 5, 6.5, 7.6, 8.6, 9.4, 10.0, 10.6, 11.0, 11.4, 12], [-.030, .060, .105, .165, .270, .470, .780, 1.20, 1.86, 2.40, 3.05, 4.2])
 Y_LO = curve([0, 3, 5, 6.5, 7.6, 8.6, 9.6, 10.6, 11.4, 12], [-.075, .000, .035, .065, .100, .160, .245, .330, .360, .370])
 # (metalness, gloss) per plain material
-PROP = dict(bay=(0, .30), panel=(0, .38), bezel=(0, .50), key=(0, .42), tub=(0, .28), floor=(0, .06), dash=(0, .16), console=(0, .30), metal=(1, .74), dark=(0, .30), knob=(0, .55),
+PROP = dict(shirt=(0, .14), shirt2=(0, .14), jeans=(0, .10), skin=(0, .34), hair=(0, .30), boots=(0, .40), shades=(0, .95), headset=(0, .50), safety=(0, .55), rope=(0, .08), cover=(0, .20), ribbon=(0, .22),
+            bay=(0, .30), panel=(0, .38), bezel=(0, .50), key=(0, .42), tub=(0, .28), floor=(0, .06), dash=(0, .16), console=(0, .30), metal=(1, .74), dark=(0, .30), knob=(0, .55),
             black=(0, .35), red=(0, .70), blue=(0, .70), orange=(0, .60), white=(0, .65), grey=(0, .4), belt=(0, .18), tyre=(0, .16), prop=(0, .55), exhaust=(1, .42),
             chrome=(1, .93), frame=(0, .55), glassred=(0, .92), glassgreen=(0, .92), lens=(0, .94))
 def band(c, d, lo, hi, col, e=.007): return mix(c, col, smooth(lo-e/2, lo+e/2, d)*(1-smooth(hi-e/2, hi+e/2, d)))
@@ -101,8 +102,43 @@ def swoosh(c, y, z):
     u, l = y-Y_UP(z), y-Y_LO(z); g = 1+.9*smooth(6.5, 10, z)
     c = band(c, u, .028*g, .052*g, TEAL); c = band(c, -l, .028*g, .052*g, TEAL)
     return mix(c, NAVY, smooth(-.004, .004, -u)*smooth(-.004, .004, l))
-def paint(o, kind):
+# ---- paint schemes. The first is the default, the others become liveries/<name>
+def metalpanels(x):
+    return np.broadcast_to(np.array((.70, .71, .73), np.float32), x.shape+(3,)).copy()
+RED2, GOLD, IVORY = (.42, .018, .014), (.70, .36, .045), (.80, .735, .59)
+def f_retro(c, y, z):
+    d = y-RT(z); c = mix(c, GOLD, smooth(-.075, -.069, d)*(1-smooth(-.035, -.029, d))); c = mix(c, RED2, 1-smooth(-.110, -.104, d))
+    a = np.degrees(np.arctan2(y-.42, z-8.75)); ray = (np.floor(a/7.5) % 2 == 0)*(y > .62+.25*np.clip(10.2-z, 0, 9))*(z > 8.3)        # sun rays up the fin
+    return mix(c, RED2, ray*1.)
+def f_kenya(c, y, z):
+    lo, up = KL(z), KU(z); h = up-lo; t = (y-lo)/h; f = np.maximum(.06, .010/h)
+    for a, b, q in ((0, 1, (.80, .80, .78)), (f, .333-f/2, (.0, .16, .035)), (.333+f/2, .667-f/2, (.50, .006, .010)), (.667+f/2, 1-f, (.008, .008, .009))): c = mix(c, q, (t >= a)*(t < b)*1.)
+    # the shield and two spears on the fin
+    v, u = (y-1.34)/.54, (z-10.36-.27*(y-1.34))/.25
+    for s in (-1, 1):
+        q = (u-s*v*1.15)*.25; sp = (np.abs(q) < .017)*(np.abs(v) < 1.12)+(np.abs(q) < .050*np.clip((1.42-v)/.30, 0, 1))*(v > 1.10)*(v < 1.42); c = mix(c, (.82, .82, .80), np.clip(sp, 0, 1)*1.)
+    w = np.sqrt(np.clip(1-v*v, 0, 1)); e = np.abs(u)/np.maximum(w, 1e-3); ins = (np.abs(v) < 1)*(e < 1)
+    c = mix(c, (.82, .82, .80), ((np.abs(v) < 1.07)*(np.abs(u) < 1.12*np.sqrt(np.clip(1-(v/1.07)**2, 0, 1))))*1.); c = mix(c, (.50, .006, .010), ins*1.); c = mix(c, (.008, .008, .009), ins*(e > .50)*1.); c = mix(c, (.82, .82, .80), ins*(np.abs(e-.50) < .07)*(np.abs(v) < .93)*1.)
+    return mix(c, (.82, .82, .80), ins*((u/.20)**2+(v/.15)**2 < 1)*1.)
+def f_metal(c, y, z):
+    d = y-RT(z)*.5+.02; c = mix(c, RED2, smooth(-.03, -.024, d)*(1-smooth(.024, .03, d))*(z < 9.6)*(z > .62)); c = mix(c, RED2, (z < .33)*1.)
+    ck = (np.floor((y-1.95)/.16)+np.floor((z-.27*y)/.16)) % 2; b = (y > 1.95)*(y < 2.59)*(z > 9.4); c = mix(c, (.86, .86, .84), b*1.); return mix(c, RED2, b*(ck > .5)+(y >= 2.59)*(z > 9.4)*1.)
+def w_none(c, x, z, top): return c
+def w_retro(c, x, z, top):
+    X = np.abs(x); a = np.degrees(np.arctan2(X-.2, z-1.6)); return mix(c, RED2, top*(np.floor(a/6.5) % 2 == 0)*(X > 1.40)*1.)
+def w_kenya(c, x, z, top):
+    d = np.abs(x)+.16*(z-4.4); 
+    for a, b, q in ((6.62, 6.72, (.0, .16, .035)), (6.75, 6.87, (.50, .006, .010))): c = mix(c, q, (d >= a)*(d < b)*1.)
+    return c
+RT = curve([0, 1.5, 3, 5, 7, 8.5, 9.6, 10.6, 12], [.06, .085, .10, .115, .155, .27, .42, .56, .66])
+KL = curve([0, 2, 5, 7, 8.6, 10, 12], [-.17, -.16, -.10, -.02, .06, .20, .37]); KU = curve([0, 2, 5, 6.5, 7.6, 8.6, 9.4, 10.0, 10.6, 11.0, 11.4, 12], [.10, .125, .185, .26, .36, .56, .87, 1.32, 1.98, 2.55, 3.2, 4.3])
+SCH = {'': dict(base=PEARL, tip=NAVY, tip2=TEAL, reg=NAVY, wreg=NAVY, name=NAVY, fuse=None, wing=w_none, metal=False),
+       'Sunburst': dict(base=IVORY, tip=RED2, tip2=GOLD, reg=IVORY, wreg=RED2, name=RED2, fuse=f_retro, wing=w_retro, metal=False),
+       'Kenya': dict(base=PEARL, tip=(.008, .008, .009), tip2=(.80, .80, .78), reg=(.008, .008, .009), wreg=(.008, .008, .009), name=(.008, .008, .009), fuse=f_kenya, wing=w_kenya, metal=False),
+       'Bare Metal': dict(base=(.70, .71, .73), tip=RED2, tip2=(.86, .86, .84), reg=(.012, .012, .014), wreg=(.012, .012, .014), name=(.012, .012, .014), fuse=f_metal, wing=w_none, metal=True)}
+def paint(o, kind, scheme=''):
     """colour + (height ft, metal, gloss) from the baked id colour and position"""
+    PQ = SCH[scheme]; NAVY, TEAL, PEARL = PQ['tip'], PQ['tip2'], PQ['base']; swoosh_ = PQ['fuse'] or swoosh
     mc, P, ao = o['mc'], o['P'], o['ao']; R = mc.shape[0]
     col = mc.copy(); H = np.zeros((R, R), np.float32); MT = np.zeros((R, R), np.float32); GL = np.full((R, R), .4, np.float32)
     for k, (m_, g_) in PROP.items():
@@ -115,11 +151,11 @@ def paint(o, kind):
     T1 = np.ones(1, bool)
     m, x, y, z = reg(1)                                                       # ---- fuselage
     if len(x):
-        c = swoosh(base(x), y, z); th = np.arctan2(y+.05, np.abs(x)); X = np.abs(x)
+        c = swoosh_(base(x), y, z); th = np.arctan2(y+.05, np.abs(x)); X = np.abs(x)
         for s in (-1, 1):
             k = x*s > .02
-            a, _ = stamp(None, k, '5Y-DEN', (z-7.95) if s < 0 else (9.22-z), y+.33, .27); c = mix(c, NAVY, a)
-            a, _ = stamp(None, k, 'DenzyPlane 2', (z-3.72) if s < 0 else (4.72-z), y-.245, .098); c = mix(c, NAVY, a)
+            a, _ = stamp(None, k, '5Y-DEN', (z-7.95) if s < 0 else (9.22-z), y+.33, .27); c = mix(c, PQ['reg'], a)
+            a, _ = stamp(None, k, 'DenzyPlane 2', (z-3.72) if s < 0 else (4.72-z), y-.245, .098); c = mix(c, PQ['name'], a)
         h = 0; ln = 0
         for q in (.62, 2.06, 8.0, 9.35, 10.75): ln = ln+seam(z-q)
         for q in (2.06, 8.0, 9.35, 10.75):
@@ -134,8 +170,8 @@ def paint(o, kind):
     if len(x):
         X = np.abs(x); c = base(x); qc = 4.4+.0349*(X-.71); ch = np.where(X < 4.7076, 3-.2251*(X-.71), 2.1-.32*(X-4.7076)); f = (z-qc)/ch+.25
         d = X-7.02+.16*(z-4.4); c = band(c, d, -.115, -.080, TEAL); c = mix(c, NAVY, smooth(-.004, .004, d+.03))
-        yw = -.65+(X-.71)*.0875; top = y > yw
-        a, _ = stamp(None, ~top & (x < 0), '5Y-DEN', X-2.0, 5.08-z, .56); c = mix(c, NAVY, a)
+        yw = -.65+(X-.71)*.0875; top = y > yw; c = PQ['wing'](c, x, z, top)
+        a, _ = stamp(None, ~top & (x < 0), '5Y-DEN', X-2.0, 5.08-z, .56); c = mix(c, PQ['wreg'], a)
         ln = 0; h = 0
         for q in (1.376, 2.7, 4.04, 4.71): ln = ln+seam(X-q)*(f > .06)
         for q in (1.376, 2.04, 2.7, 3.37, 4.04, 4.71, 5.6, 6.4): h = h+rivets(X-q-.04, z)*(f > .09)*(f < .73)*(X < 6.7)
@@ -150,13 +186,25 @@ def paint(o, kind):
     m, x, y, z = reg(.5)                                                      # ---- tail
     if len(x):
         X = np.abs(x); fin = (y > .2) & (X < .2); c = base(x); g = np.full(x.shape, .90, np.float32)
-        cf = swoosh(c, y, z); d = X-3.02+.16*(z-10.2); cs = band(c, d, -.10, -.070, TEAL); cs = mix(cs, NAVY, smooth(-.004, .004, d+.03))
+        cf = swoosh_(c, y, z); d = X-3.02+.16*(z-10.2); cs = band(c, d, -.10, -.070, TEAL); cs = mix(cs, NAVY, smooth(-.004, .004, d+.03))
         c = np.where(fin[:, None], cf, cs)
         fs = (z-(10+.1763*(X-.3)))/(1.7-.21*(X-.3))+.25; ff = (z-(10+.268*(y-.5)))/(2-.4141*(y-.5))+.25
         bt = np.where(fin, (ff < .070)*(y > 1.90)*(y < 2.85), (fs < .075)*(X > .62)*(X < 3.05)).astype(bool)
         c[bt] = BOOT; g[bt] = .45
         h = np.where(fin, rivets((ff-.60)*1.5, y)*(y > .9)*(y < 2.85)+rivets(y-1.62, z)*(ff > .1)*(ff < .6), rivets((fs-.60)*1.4, X)*(X > .5)*(X < 3.0)+rivets((fs-.30)*1.4, X)*(X > .6)*(X < 3.0))
         ln = np.where(fin, 0, seam(X-.617)); c = c*(1-.26*ln)[:, None]; col[m] = c; GL[m] = g; H[m] = .0016*h*(~bt)-.0045*ln+.004*bt
+    if PQ['metal']:                                                           # bare aluminium wherever no paint went on
+        q = key & (mc[..., 2] > .4) & (np.ptp(col, axis=-1) < .035) & (col.mean(-1) > .35) & (col.mean(-1) < .78)
+        X = np.abs(P[..., 0]); pn = (np.sin(np.floor(P[..., 2]/.93)*12.9+np.floor(X/.66)*7.3+np.floor(P[..., 1]*1.3)*3.1)*.5+.5); col[q] *= (1.02-.13*pn[q])[:, None]; MT[q] = 1; GL[q] = .80-.07*pn[q]
+        ag = key & (abs(mc[..., 2]-1) < .1) & (P[..., 2] < 2.4) & (P[..., 2] > .42) & (P[..., 1] > .12) & (X < .22+.17*P[..., 2]); col[ag] = (.030, .036, .028); MT[ag] = 0; GL[ag] = .22       # no glare in the pilot's eyes
+    rb = np.abs(mc-np.array(MAT['ribbon'], np.float32)).max(-1) < .004
+    if kind == 'xtr' and rb.any():
+        x, y, z = P[rb].T.astype(np.float32); X0 = np.array([-5.6, -5.0, 5.0]); a = np.zeros(x.shape)
+        for x0, y0, z0 in [(-5.6, -.445, 4.14)]+[(s*5.0, -.43, 4.62) for s in (-1, 1)]+[(s*(body(.20, 2, -.055)[0]+.045), body(.20, 2)[1]-.03, .20) for s in (-1, 1)]:
+            k = (np.abs(x-x0) < .06) & (np.abs(z-z0) < .12); out_ = (x-x0-.012*np.sin(6*np.clip((y0-y)/(.675 if x0 == -5.6 else .52 if abs(x0) > 4 else .57), 0, 1))) > 0
+            tt = np.clip((y0-y)/(.675 if x0 == -5.6 else .52 if abs(x0) > 4 else .57), 0, 1); dz = z-z0-.02*tt*np.sin(4*tt)
+            a += stamp(None, k, 'REMOVE BEFORE FLIGHT', y0-y-(.03 if x0 == -5.6 else .085 if abs(x0) > 4 else .03), np.where(out_, -dz, dz)+(.019 if x0 == -5.6 else .0145), .038 if x0 == -5.6 else .026, 80)[0]
+        col[rb] = mix(col[rb], (.9, .9, .88), np.clip(a, 0, 1))
     m, x, y, z = reg(.25)                                                     # ---- leather
     if len(x):
         X = np.abs(x); c = np.broadcast_to(np.array(SADDLE, np.float32), x.shape+(3,)).copy()
@@ -183,6 +231,7 @@ def paint(o, kind):
     return rgb, N
 def save(a, name): Image.fromarray((np.clip(a, 0, 1)*255+.5).astype(np.uint8)).save(OUT+'/'+name, compress_level=4)
 
+XT = unwrap_bake('xtr', ('pil', 'gnd'), 0, .20, 1024)
 IN = unwrap_bake('int', ('int', 'ckp'), .25, .22, RES); EXB = unwrap_bake('ext', ('ext',), 0, .45, RES*2)
 def lit_mats(o):
     l = np.zeros(o['mc'].shape, np.float32)
@@ -194,6 +243,11 @@ if not NOBAKE:
     nr[-DX[1]:] = (.5, .5, 0, .30); save(a4, 'interior.png'); save(nr, 'interior_NRM.png')
     l = np.zeros(a.shape); l[-DX[1]:] = np.asarray(lib.dec_lit.resize(DX, Image.LANCZOS))/255.; save(l, 'interior_LIT.png'); tick('painted int')
     save(lit_mats(EXB)[::4, ::4], 'exterior_LIT.png'); a, nr = paint(EXB, 'ext'); save(a, 'exterior.png'); save(nr, 'exterior_NRM.png'); del a, nr; tick('painted ext')
+    for n_ in [k for k in SCH if k]:
+        q = ROOT+'/liveries/'+n_+'/objects'; os.makedirs(q, exist_ok=True); a, nr = paint(EXB, 'ext', n_); save(a, '../liveries/'+n_+'/objects/exterior.png')
+        if SCH[n_]['metal']: save(nr, '../liveries/'+n_+'/objects/exterior_NRM.png')
+        del a, nr; tick('painted '+n_)
+    a, nr = paint(XT, 'xtr'); save(a, 'extras.png'); save(nr, 'extras_NRM.png')
 # glass: faint blue-grey with a tinted band toward the top; prop disc: radial streaks
 g = np.zeros((64, 64, 4)); g[..., :3] = (.30, .40, .46); g[..., 3] = .10; save(g, 'glass_out.png'); g[..., 3] = .045; save(g, 'glass_in.png')
 n = 512; yy, xx = np.mgrid[0:n, 0:n]; rr = np.hypot(xx-n/2+.5, yy-n/2+.5)/(n/2); d = np.zeros((n, n, 4)); d[..., :3] = .10
@@ -221,6 +275,7 @@ IB = I2+'electrical/instrument_brightness_ratio_manual[0]'
 # X-Plane only makes manipulators clickable in the _cockpit.obj, so the whole interior goes there
 export(ROOT+'/DenzyPlane2_cockpit.obj', merge_static(by('int', 'ckp')), 'objects/interior.png', 'objects/interior_LIT.png', PBR('../objects/interior_NRM.png'), base_light=IB)
 export(OUT+'/exterior.obj', merge_static(by('ext')), 'exterior.png', 'exterior_LIT.png', PBR('exterior_NRM.png'), base_light=F2+'lights/nav_lights_brightness_ratio[0]')
+export(OUT+'/extras.obj', merge_static(by('pil', 'gnd')), 'extras.png', None, PBR('extras_NRM.png'))
 export(OUT+'/glass_out.obj', by('gout'), 'glass_out.png', None, ['GLOBAL_specular 1.0', 'BLEND_GLASS'])
 export(OUT+'/glass_in.obj', by('gin'), 'glass_in.png', None, ['GLOBAL_specular 0.6', 'BLEND_GLASS'])
 # screens: raw because of ATTR_cockpit_device
@@ -272,12 +327,12 @@ def vmat(name, tex, alpha=None, rough=.5, coat=0, nrm=None):
     return mt
 if not os.path.exists(OUT+'/interior.png'): save(np.ones((8, 8, 3))*.5, 'interior.png'); save(np.ones((8, 8, 3))*.5, 'exterior.png')
 vm = dict(int=vmat('Interior', 'interior.png', 'tex', nrm='interior_NRM.png'), ext=vmat('Exterior', 'exterior.png', nrm='exterior_NRM.png'), gout=vmat('Canopy', None, .10, .02))
-vm['ckp'] = vm['int']; vm['gin'] = vm['gout']; scr = vmat('Screen', None, None, .1)
+vm['pil'] = vm['gnd'] = vmat('Extras', 'extras.png', nrm='extras_NRM.png'); vm['ckp'] = vm['int']; vm['gin'] = vm['gout']; scr = vmat('Screen', None, None, .1)
 next(n for n in scr.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (.01, .012, .02, 1)
 cols = {}
 for o in OBJS:
     l = meta(o)['layer']; o.data.materials.clear(); o.data.materials.append(vm.get(l, scr))
-    c = cols.get(l[:3]) or cols.setdefault(l[:3], bpy.data.collections.new({'int': 'Interior', 'ckp': 'Controls', 'ext': 'Exterior', 'gou': 'Glass outer', 'gin': 'Glass inner', 'scr': 'Screens'}[l[:3]]))
+    c = cols.get(l[:3]) or cols.setdefault(l[:3], bpy.data.collections.new({'int': 'Interior', 'ckp': 'Controls', 'ext': 'Exterior', 'pil': 'Pilot', 'gnd': 'Parked', 'gou': 'Glass outer', 'gin': 'Glass inner', 'scr': 'Screens'}[l[:3]]))
     c.objects.link(o); sc.collection.objects.unlink(o)
 for c in cols.values(): sc.collection.children.link(c)
 for i in [i for i in bpy.data.images if i.users == 0]: bpy.data.images.remove(i)

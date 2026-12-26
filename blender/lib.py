@@ -36,7 +36,9 @@ MAT = dict(
     blue=(.03, .10, .5), orange=(.85, .27, .03), white=(.8, .8, .78),
     grey=(.3, .31, .33), belt=(.045, .046, .052), tyre=(.028, .028, .03),
     prop=(.045, .045, .05), exhaust=(.40, .365, .33), chrome=(.80, .805, .82), frame=(.11, .115, .125),
-    bay=(.27, .33, .17), glassred=(.8, .03, .03), glassgreen=(.02, .6, .12), lens=(.85, .87, .9))
+    bay=(.27, .33, .17),
+    shirt=(.21, .29, .40), shirt2=(.17, .24, .34), jeans=(.045, .058, .095), skin=(.34, .185, .11), hair=(.014, .011, .010), boots=(.115, .058, .030), shades=(.010, .010, .015),
+    headset=(.14, .16, .15), safety=(.80, .46, .015), rope=(.52, .44, .30), cover=(.55, .016, .018), ribbon=(.70, .020, .022), glassred=(.8, .03, .03), glassgreen=(.02, .6, .12), lens=(.85, .87, .9))
 
 OBJS = []
 def finish(name, bm, mat, layer, sharp=35, bevel=0, seg=2, subsurf=0, recalc=True,
@@ -200,7 +202,7 @@ def radial_uv(name, base, r, uv, layer, n=40, **k):
     return finish(name, bm, 'white', layer, recalc=False, decal=True, **k)
 
 # ---------------------------------------------------------------- animation ops
-def rot(pivot, axis, keys, dref): return ['rot', list(pivot), list(axis), [list(k) for k in keys], dref]
+def rot(pivot, axis, keys, dref, loop=None): return ['rot', list(pivot), list(axis), [list(k) for k in keys], dref]+([loop] if loop else [])
 def trans(keys, dref): return ['trans', [[v, list(d)] for v, d in keys], dref]
 def hide(a, b, dref): return ['hide', a, b, dref]
 def show(a, b, dref): return ['show', a, b, dref]
@@ -235,11 +237,11 @@ def export(path, objs, tex=None, lit=None, header=(), base_light=None, uvs=None,
             body.append(x['manip'] or 'ATTR_manip_none'); cur['manip'] = x['manip']
         if x['anim']: body.append('ANIM_begin')
         for a in x['anim']:
-            if a[0] == 'rot':
+            if a[0] == 'rot':       # tiny angles become 0: X-Plane reads 1e-06 as 1
                 p = [c*FT for c in a[1]]; q = [-c for c in p]
                 body.append('ANIM_trans %s %s 0 0 none' % (fm(p), fm(p)))
                 body.append('ANIM_rotate_begin %s %s' % (fm(a[2]), a[4]))
-                body += ['ANIM_rotate_key %g %g' % tuple(k) for k in a[3]]+['ANIM_rotate_end']
+                body += ['ANIM_rotate_key %g %g' % tuple(0 if abs(q) < 1e-4 else q for q in k) for k in a[3]]+(['ANIM_keyframe_loop %g' % a[5]] if len(a) > 5 else [])+['ANIM_rotate_end']
                 body.append('ANIM_trans %s %s 0 0 none' % (fm(q), fm(q)))
             elif a[0] == 'trans':
                 body.append('ANIM_trans_begin '+a[2])

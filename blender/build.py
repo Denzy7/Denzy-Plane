@@ -755,4 +755,5 @@ for i in range(N):
 finish('comp_card', bm, 'white', 'int', sharp=180, recalc=False, decal=True, anim=[rot((cx, cy, cz), (0, 1, 0), [(0, 0), (360, 360)], I2+'gauges/indicators/compass_heading_deg_mag')])
 box('comp_lub', (cx, cy, cz+.055), (.003, .08, .003), 'orange', 'int', bevel=0)
 
+exec(open(HERE+'/extras.py').read())
 exec(open(HERE+'/finish.py').read())

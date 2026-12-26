@@ -1,15 +1,16 @@
 """Renders the X-Plane 11 menu icons in the stock style: nose to the right, prop spinning, reflection on the ground.
-   blender -b blender/DenzyPlane2.blend -P blender/make_icon.py      (run build.py first)"""
-import bpy, math, os, tempfile
+   blender -b blender/DenzyPlane2.blend -P blender/make_icon.py      (run build.py first)
+   Makes the icons of the default paint and of every livery. Names after -- pick some: -- default Kenya"""
+import bpy, math, os, sys, tempfile
 import numpy as np
 from mathutils import Vector, Matrix
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); FT = .3048
 B = lambda x, y, z: Vector((x*FT, -z*FT, y*FT))                     # Plane Maker feet -> Blender
 EYE, AIM = (27, 13.5, -33), (0, .2, 5.2)                             # far away with a long lens
-sc = bpy.context.scene
+sc = bpy.context.scene; EXTRA = {o.name for n in ('Pilot', 'Parked') for o in bpy.data.collections[n].objects}
 for o in sc.objects:
-    if o.name.startswith('blade'): o.hide_render = True
+    if o.name.startswith('blade') or o.name in EXTRA: o.hide_render = True
 # spinning prop
 n = 64; V = [B(0, -.05, -.4)]+[B(1.35*math.cos(2*math.pi*i/n), -.05+1.35*math.sin(2*math.pi*i/n), -.4) for i in range(n)]
 me = bpy.data.meshes.new('disc'); me.from_pydata(V, [], [(0, 1+i, 1+(i+1) % n) for i in range(n)]); uv = me.uv_layers.new()
@@ -38,15 +39,21 @@ r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'
 def shot(mirror):
     f = (lambda p: (p[0], 2*GROUND-p[1], p[2])) if mirror else (lambda p: p)
     e, a = B(*f(EYE)), B(*f(AIM)); c.location = e; c.rotation_euler = (a-e).to_track_quat('-Z', 'Y').to_euler()
-    p = os.path.join(tempfile.gettempdir(), 'dp2_icon_%d.png' % mirror); r.filepath = p; bpy.ops.render.render(write_still=True)
+    p = os.path.join(tempfile.gettempdir(), 'dp2_icon_%d_%d.png' % (os.getpid(), mirror)); r.filepath = p; bpy.ops.render.render(write_still=True)
     im = Image.open(p).convert('RGBA'); im.load(); os.remove(p); return im.transpose(Image.FLIP_TOP_BOTTOM) if mirror else im
-plane, refl = shot(False), shot(True)          # the reflection is the view from below the ground, flipped
-box = lambda im: Image.fromarray((np.asarray(im)[..., 3] > 40).astype(np.uint8)*255).getbbox()
-a = np.asarray(refl).astype(np.float32); y0, y1 = box(plane)[3], box(refl)[3]; top = box(refl)[1]
-fade = np.clip(1-(np.arange(a.shape[0])-top)/(y1-top), 0, 1)[:, None]; a[..., 3] *= .10+.22*fade
-full = Image.alpha_composite(Image.fromarray(a.astype(np.uint8)), plane)
-b0, b1 = box(plane), box(refl); bb = (min(b0[0], b1[0]), b0[1], max(b0[2], b1[2]), max(b0[3], b1[3])); art = full.crop(bb)
-def fit(W, H, w, h, name):
-    k = min(w/art.width, h/art.height); q = art.resize((round(art.width*k), round(art.height*k)), Image.LANCZOS)
-    o = Image.new('RGBA', (W, H)); o.paste(q, ((W-q.width)//2, (H-q.height)//2)); o.save(ROOT+'/DenzyPlane2_icon11'+name); print(name, q.size)
-fit(800, 450, 620, 390, '.png'); fit(174, 107, 146, 92, '_thumb.png')
+LIV = ROOT+'/liveries'; names = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else ['default']+sorted(os.listdir(LIV))
+TEX = [i for i in bpy.data.images if os.path.basename(i.filepath) in ('exterior.png', 'exterior_NRM.png')]
+for livery in names:
+    out = ROOT if livery == 'default' else LIV+'/'+livery
+    for i in TEX:
+        f = '/objects/'+os.path.basename(i.filepath); i.filepath = out+f if os.path.exists(out+f) else ROOT+f; i.reload()
+    plane, refl = shot(False), shot(True)          # the reflection is the view from below the ground, flipped
+    box = lambda im: Image.fromarray((np.asarray(im)[..., 3] > 40).astype(np.uint8)*255).getbbox()
+    a = np.asarray(refl).astype(np.float32); y0, y1 = box(plane)[3], box(refl)[3]; top = box(refl)[1]
+    fade = np.clip(1-(np.arange(a.shape[0])-top)/(y1-top), 0, 1)[:, None]; a[..., 3] *= .10+.22*fade
+    full = Image.alpha_composite(Image.fromarray(a.astype(np.uint8)), plane)
+    b0, b1 = box(plane), box(refl); bb = (min(b0[0], b1[0]), b0[1], max(b0[2], b1[2]), max(b0[3], b1[3])); art = full.crop(bb)
+    def fit(W, H, w, h, name):
+        k = min(w/art.width, h/art.height); q = art.resize((round(art.width*k), round(art.height*k)), Image.LANCZOS)
+        o = Image.new('RGBA', (W, H)); o.paste(q, ((W-q.width)//2, (H-q.height)//2)); o.save(out+'/DenzyPlane2_icon11'+name); print(out, name, q.size)
+    fit(800, 450, 620, 390, '.png'); fit(174, 107, 146, 92, '_thumb.png')
