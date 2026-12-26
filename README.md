@@ -48,13 +48,14 @@ On an arm over the right knee. Click its edge or the round button to hold it up 
 - AviTab: charts, maps and airports, if the AviTab plugin is installed
 
 It has its own battery. For a key or joystick button: `denzy/tablet/hold`, `denzy/tablet/remove` (take it out) and `denzy/tablet/check_next` (tick the next item). They are in the aircraft menu too.
-The plugin in `plugins/DenzyTablet` draws it. Without the plugin there is no tablet, the rest of the plane works as before.
+The plugin in `plugins/DenzyTablet` draws it. It also does the clicking on chocks and covers. Without the plugin that and the tablet are missing, the rest of the plane works as before.
 
 # Looks
 
 - Liveries: Sunburst, Kenya and Bare Metal, next to the standard paint. Pick one under Customize in the aircraft menu
 - A pilot sits in the seat in outside views, looks around and moves the stick and throttle with you. You don't see the pilot from inside
 - Parked with the battery and engine off and the parking brake on, the pilot is gone and the chocks, tie-downs, tow bar, pitot cover and inlet plugs are out. Switch BATT on or release the brake and they go away, or choose yourself on the tablet
+- Or click on them from outside to take them away, in an outside view or on foot with the WalkAround plugin
 
 These are only for looks, they don't change how the plane flies
 

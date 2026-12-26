@@ -19,7 +19,8 @@ E double XPLMGetDatad(XPLMDataRef r) { return D[P(r)].v; }
 E int XPLMGetDatai(XPLMDataRef r) { return D[P(r)].gi ? D[P(r)].gi(D[P(r)].p) : D[P(r)].v; }
 E void XPLMSetDataf(XPLMDataRef r, float v) { D[P(r)].v = v; }
 E void XPLMSetDatai(XPLMDataRef r, int v) { if (D[P(r)].si) D[P(r)].si(D[P(r)].p, v); else D[P(r)].v = v; }
-E int XPLMGetDatavf(XPLMDataRef r, float *f, int o, int m) { (void)o; (void)m; *f = D[P(r)].v; return 1; }
+static float VM[16], PM[16];
+E int XPLMGetDatavf(XPLMDataRef r, float *f, int o, int m) { (void)o; if (m == 16) { memcpy(f, strstr(D[P(r)].n, "world") ? VM : PM, 64); return 16; } *f = D[P(r)].v; return 1; }
 E int XPLMGetDatavi(XPLMDataRef r, int *f, int o, int m) { (void)o; (void)m; *f = D[P(r)].v; return 1; }
 E void XPLMSetDatavf(XPLMDataRef r, float *f, int o, int m) { (void)o; (void)m; D[P(r)].v = *f; }
 E void XPLMSetDatavi(XPLMDataRef r, int *f, int o, int m) { (void)o; (void)m; D[P(r)].v = *f; }
@@ -57,6 +58,11 @@ E void XPLMGetScreenBoundsGlobal(int *l, int *t, int *r, int *b) { *l = *b = 0; 
 E XPLMWindowID XPLMCreateWindowEx(XPLMCreateWindow_t *p) { (void)p; return (void *)1; }
 E void XPLMDestroyWindow(XPLMWindowID w) { (void)w; }
 E void XPLMSetWindowGeometry(XPLMWindowID w, int l, int t, int r, int b) { (void)w; (void)l; (void)t; (void)r; (void)b; }
+static int MX, MY;
+E void XPLMGetMouseLocationGlobal(int *x, int *y) { *x = MX; *y = MY; }
+E float XPLMMeasureString(XPLMFontID f, const char *s, int n) { (void)f; (void)s; return 6*n; }
+E void XPLMDrawTranslucentDarkBox(int l, int t, int r, int b) { (void)l; (void)t; (void)r; (void)b; }
+E void XPLMDrawString(float *c, int x, int y, char *s, int *w, XPLMFontID f) { (void)c; (void)x; (void)y; (void)w; (void)f; strcat(cmds, s); }
 static int bad; static const char *dir;
 static void ok(int c, const char *w) { printf("%s %s\n", c ? "ok  " : "FAIL", w); bad += !c; }
 static void pic(const char *n) { char b[300]; snprintf(b, 300, "%s/%s.ppm", dir, n); refresh(); FILE *f = fopen(b, "wb"); fprintf(f, "P6 %d %d 255\n", W, H); for (int i = 0; i < W*H; i++) fwrite(px[0][0]+4*i, 1, 3, f); fclose(f); }
@@ -81,6 +87,13 @@ int main(int c, char **v) {
     SET(CX, 300); SET(CY, 300); w_wheel(win, 0, 0, 0, 1, 0); ok(strstr(cmds, "wheel_up") != 0, "wheel passed on"); tap(50, 520); run_loop(2); ok(page == CHECK && V(AVEN) == 0, "back to checklists, AviTab off");
     SET(CX, -1); SET(CY, -1); ok(!w_click(win, 0, 0, xplm_MouseDown, 0) && !w_click(win, 0, 0, xplm_MouseUp, 0) && !w_wheel(win, 0, 0, 0, 1, 0), "clicks next to the tablet go through"); SET(CX, 300); SET(CY, 300);
     cur = 10; pic("8emerg"); SET(EXTERNAL, 0); onhold(0, xplm_CommandBegin, 0); run_loop(20); ok(pos == 1, "held up"); SET(EXTERNAL, 1); run_loop(1); ok(pos == 0, "back on its arm in outside views");
-    page = DATA; cur = 5; for (int i = 0; i < 4; i++) { XPluginDisable(); XPluginStop(); XPluginStart(a, b, d); XPluginEnable(); } ok(ndr == 17 && page == CHECK && !cur && nl == 12, "plane reloaded 4 times: starts clean");
+    /* outside: camera 10 m left of the plane looking right, plane heading 0 at 0,0,0 */
+    SET(EXTERNAL, 1); SET(BURN, 0); SET(GS, 0); SET(GROUND, 1); SET(BATT, 0); SET(BRAKE, 1); SET(CGY, -.4f); SET(CGZ, 4.42f); SET(PSI, 0); SET(THE, 0); SET(PHI, 0); for (int i = 0; i < NOUT; i++) hand[i] = 0;
+    memset(VM, 0, 64); VM[2] = -1; VM[5] = 1; VM[8] = 1; VM[14] = -10; VM[15] = 1; memset(PM, 0, 64); PM[0] = 1; PM[5] = 1920.f/1080; PM[10] = -1; PM[11] = -1; PM[14] = -1;
+    float dp = 10-2.55f*.3048f; MX = 960+(int)((5.5f-4.42f)*.3048f/dp*960); MY = 540+(int)((-1.66f+.4f)*.3048f/dp*960);
+    cmds[0] = 0; w_draw(win, 0); ok(strstr(cmds, "Chocks: click to remove") != 0, "mouse on the chocks from outside"); ok(w_click(win, MX, MY, xplm_MouseDown, 0) && w_click(win, MX, MY, xplm_MouseUp, 0) && !isout(CHOCKS) && isout(TIES), "click takes them away");
+    ok(!w_click(win, MX, MY, xplm_MouseDown, 0) && !w_click(win, 100, 1000, xplm_MouseDown, 0), "other clicks go through"); put(CHOCKS, 1); SET(EXTERNAL, 0); SET(HX, 0); SET(HZ, .24f); w_draw(win, 0); ok(spot(MX, MY) < 0, "not from the seat"); SET(HX, -2); w_draw(win, 0); run_loop(1); ok(walk && spot(MX, MY) == CHOCKS, "on foot with WalkAround"); SET(HX, 0); SET(EXTERNAL, 1);
+    SET(BURN, 1); w_draw(win, 0); ok(spot(MX, MY) < 0, "nothing to click with the engine on"); SET(EXTERNAL, 0);
+    page = DATA; cur = 5; for (int i = 0; i < 4; i++) { XPluginDisable(); XPluginStop(); XPluginStart(a, b, d); XPluginEnable(); } ok(ndr == 18 && page == CHECK && !cur && nl == 12, "plane reloaded 4 times: starts clean");
     printf("%d failed\n", bad); return bad;
 }

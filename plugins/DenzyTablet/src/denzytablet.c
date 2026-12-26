@@ -136,7 +136,7 @@ static void set(Ref *r, float v) {
 static void run(const char *c) { XPLMCommandRef q = XPLMFindCommand(c); if (q) XPLMCommandOnce(q); }
 #define C2 "sim/cockpit2/"
 #define A2 C2 "engine/actuators/"
-enum { BATT, ALT_, AVI, PUMP, NAV, BCN, STRB, PITOT, LAND, TAXI, CANOPY, BRAKE, FLAP, GEAR, FUELSEL, DIM0, DIM1, FLOOD, BURN, GS, EXTERNAL, GROUND, IAS, ALTFT, VVI, HDG, TAS, OAT, WDIR, WSPD, FUELKG, FF, MASS, RPM, THR, TIME, CX, CY, AVEN, AVBR, AVPW, RENDER, NREF };
+enum { BATT, ALT_, AVI, PUMP, NAV, BCN, STRB, PITOT, LAND, TAXI, CANOPY, BRAKE, FLAP, GEAR, FUELSEL, DIM0, DIM1, FLOOD, BURN, GS, EXTERNAL, GROUND, IAS, ALTFT, VVI, HDG, TAS, OAT, WDIR, WSPD, FUELKG, FF, MASS, RPM, THR, TIME, CX, CY, AVEN, AVBR, AVPW, RENDER, LX, LY, LZ, THE, PHI, PSI, CGY, CGZ, HX, HZ, NREF };
 static Ref R[NREF] = {{C2 "electrical/battery_on[0]", 0, 0}, {C2 "electrical/generator_on[0]", 0, 0}, {C2 "switches/avionics_power_on", 0, 0}, {A2 "fuel_pump_on[0]", 0, 0}, {C2 "switches/navigation_lights_on", 0, 0},
     {C2 "switches/beacon_on", 0, 0}, {C2 "switches/strobe_lights_on", 0, 0}, {C2 "ice/ice_pitot_heat_on_pilot", 0, 0}, {C2 "switches/landing_lights_on", 0, 0}, {C2 "switches/taxi_light_on", 0, 0}, {C2 "switches/canopy_open", 0, 0},
     {C2 "controls/parking_brake_ratio", 0, 0}, {C2 "controls/flap_ratio", 0, 0}, {C2 "controls/gear_handle_down", 0, 0}, {C2 "fuel/fuel_tank_selector", 0, 0}, {C2 "switches/instrument_brightness_ratio[0]", 0, 0},
@@ -144,7 +144,9 @@ static Ref R[NREF] = {{C2 "electrical/battery_on[0]", 0, 0}, {C2 "electrical/gen
     {"sim/graphics/view/view_is_external", 0, 0}, {"sim/flightmodel/failures/onground_any", 0, 0}, {C2 "gauges/indicators/airspeed_kts_pilot", 0, 0}, {C2 "gauges/indicators/altitude_ft_pilot", 0, 0}, {C2 "gauges/indicators/vvi_fpm_pilot", 0, 0},
     {C2 "gauges/indicators/compass_heading_deg_mag", 0, 0}, {"sim/flightmodel/position/true_airspeed", 0, 0}, {"sim/weather/temperature_ambient_c", 0, 0}, {C2 "gauges/indicators/wind_heading_deg_mag", 0, 0}, {C2 "gauges/indicators/wind_speed_kts", 0, 0},
     {"sim/flightmodel/weight/m_fuel_total", 0, 0}, {C2 "engine/indicators/fuel_flow_kg_sec[0]", 0, 0}, {"sim/flightmodel/weight/m_total", 0, 0}, {C2 "engine/indicators/engine_speed_rpm[0]", 0, 0}, {A2 "throttle_ratio[0]", 0, 0},
-    {"sim/time/local_time_sec", 0, 0}, {"sim/graphics/view/click_3d_x_pixels", 0, 0}, {"sim/graphics/view/click_3d_y_pixels", 0, 0}, {"avitab/panel_enabled", 0, 0}, {"avitab/brightness", 0, 0}, {"avitab/panel_powered", 0, 0}, {"sim/graphics/view/panel_render_type", 0, 0}};
+    {"sim/time/local_time_sec", 0, 0}, {"sim/graphics/view/click_3d_x_pixels", 0, 0}, {"sim/graphics/view/click_3d_y_pixels", 0, 0}, {"avitab/panel_enabled", 0, 0}, {"avitab/brightness", 0, 0}, {"avitab/panel_powered", 0, 0}, {"sim/graphics/view/panel_render_type", 0, 0},
+    {"sim/flightmodel/position/local_x", 0, 0}, {"sim/flightmodel/position/local_y", 0, 0}, {"sim/flightmodel/position/local_z", 0, 0}, {"sim/flightmodel/position/theta", 0, 0}, {"sim/flightmodel/position/phi", 0, 0}, {"sim/flightmodel/position/psi", 0, 0},
+    {"sim/aircraft/weight/acf_cgY_original", 0, 0}, {"sim/aircraft/weight/acf_cgZ_original", 0, 0}, {"sim/graphics/view/pilots_head_x", 0, 0}, {"sim/graphics/view/pilots_head_z", 0, 0}};
 #define V(i) get(&R[i])
 #define SET(i,v) set(&R[i], v)
 
@@ -156,6 +158,32 @@ static int still(void) { return !V(BURN) && V(GS) < .5f && V(GROUND) > 0; }
 static int parked(void) { return !V(BATT) && !V(BURN) && V(BRAKE) > .5f && V(GS) < .5f; }
 static int isout(int i) { return hand[i] ? hand[i] > 0 : i == PILOT ? !parked() : parked(); }
 static void put(int i, int on) { if (still()) hand[i] = on == (i == PILOT ? !parked() : parked()) ? 0 : on ? 1 : -1; }
+
+/* ------------------------------------------------------------------ taking them away by clicking on them from outside, also with the WalkAround plugin */
+static const struct { int i; float a[3], b[3], r; } SPOT[] = {     /* feet from the Plane Maker reference point (x right, y up, z aft): a line and how thick it is, see blender/extras.py */
+    {CHOCKS, {-2.55f, -1.66f, 5.15f}, {-2.55f, -1.66f, 5.85f}, .30f}, {CHOCKS, {2.55f, -1.66f, 5.15f}, {2.55f, -1.66f, 5.85f}, .30f},
+    {TIES, {-5.0f, -.35f, 4.62f}, {-5.45f, -1.80f, 4.0f}, .15f}, {TIES, {5.0f, -.35f, 4.62f}, {5.45f, -1.80f, 4.0f}, .15f}, {TIES, {-5.0f, -.4f, 4.62f}, {-5.0f, -.95f, 4.64f}, .12f}, {TIES, {5.0f, -.4f, 4.62f}, {5.0f, -.95f, 4.64f}, .12f},
+    {TIES, {0, -.35f, 10.9f}, {0, -1.70f, 11.75f}, .15f}, {PCOVER, {-5.6f, -.42f, 4.05f}, {-5.6f, -.42f, 4.42f}, .12f}, {PCOVER, {-5.6f, -.45f, 4.14f}, {-5.6f, -1.10f, 4.16f}, .12f},
+    {PLUGS, {-.44f, .02f, .18f}, {-.44f, -.60f, .2f}, .18f}, {PLUGS, {.44f, .02f, .18f}, {.44f, -.60f, .2f}, .18f}, {TOWBAR, {0, -1.68f, 1.5f}, {0, -2.0f, -1.75f}, .15f}};
+/* WalkAround stays in the cockpit view and moves the head of the pilot out of the plane */
+static int walk; static int walking(void) { return !V(EXTERNAL) && (fabsf(V(HX)) > .8f || fabsf(V(HZ)-.24f) > 1.5f); }
+static float view[16], proj[16]; static int seen, point = -1;      /* the camera of the last frame, what the mouse is on */
+static void mul(const float *m, const float *v, float *o) { for (int i = 0; i < 4; i++) o[i] = m[i]*v[0]+m[4+i]*v[1]+m[8+i]*v[2]+m[12+i]*v[3]; }
+static int spot(int mx, int my) {                                  /* what is under the mouse, -1 for nothing */
+    if (!seen || !(V(EXTERNAL) || walking()) || !still()) return -1;
+    int l, t, r, b, best = -1; float near_ = 1, ct = cosf(V(THE)*.0174533f), st = sinf(V(THE)*.0174533f), cp = cosf(V(PHI)*.0174533f), sp = sinf(V(PHI)*.0174533f), cs = cosf(V(PSI)*.0174533f), ss = sinf(V(PSI)*.0174533f);
+    XPLMGetScreenBoundsGlobal(&l, &t, &r, &b);
+    for (unsigned k = 0; k < sizeof SPOT/sizeof *SPOT; k++) if (isout(SPOT[k].i)) for (int j = 0; j <= 12; j++) {
+        float p[3], w[4], e[4], c[4]; for (int i = 0; i < 3; i++) p[i] = SPOT[k].a[i]+(SPOT[k].b[i]-SPOT[k].a[i])*j/12;
+        p[1] -= V(CGY); p[2] -= V(CGZ); for (int i = 0; i < 3; i++) p[i] *= .3048f;
+        float x = p[0]*cp+p[1]*sp, y = p[1]*cp-p[0]*sp, y2 = y*ct-p[2]*st, z = y*st+p[2]*ct;                 /* roll, pitch, heading */
+        w[0] = V(LX)+x*cs-z*ss; w[1] = V(LY)+y2; w[2] = V(LZ)+x*ss+z*cs; w[3] = 1;
+        mul(view, w, e); mul(proj, e, c); if (c[3] < .1f || c[3] > 40) continue;
+        float sx = l+(c[0]/c[3]+1)*.5f*(r-l), sy = b+(c[1]/c[3]+1)*.5f*(t-b), size = SPOT[k].r*.3048f*proj[0]/c[3]*.5f*(r-l), d = hypotf(sx-mx, sy-my)/fmaxf(size, 12);
+        if (d < near_) { near_ = d; best = SPOT[k].i; }
+    }
+    return best;
+}
 
 /* ------------------------------------------------------------------ checklists */
 typedef struct { char what[48], how[48], dref[128]; Ref r; char op; float a, b; int tick; } Item;
@@ -355,16 +383,27 @@ static void touch(int down) {
 }
 /* X-Plane only tells where the mouse is on the panel, not that it was clicked: a see-through window over everything catches the clicks on the tablet and lets all others through */
 static XPLMWindowID win; static int caught;
-static void w_draw(XPLMWindowID w, void *r) { (void)w; (void)r; }
+static void w_draw(XPLMWindowID w, void *r) {
+    (void)w; (void)r; static XPLMDataRef vm, pm; int x, y; seen = 0; point = -1;
+    if (!(V(EXTERNAL) || walking()) || !still()) return;
+    if (!vm) { vm = XPLMFindDataRef("sim/graphics/view/world_matrix"); pm = XPLMFindDataRef("sim/graphics/view/projection_matrix_3d"); }
+    if (!vm || !pm) return;
+    XPLMGetDatavf(vm, view, 0, 16); XPLMGetDatavf(pm, proj, 0, 16); seen = 1; XPLMGetMouseLocationGlobal(&x, &y);
+    if ((point = spot(x, y)) < 0) return;
+    char s[64]; float c[] = {1, 1, 1}; snprintf(s, sizeof s, "%s: click to remove", ONAME[point]); int n = (int)XPLMMeasureString(xplmFont_Proportional, s, (int)strlen(s));
+    XPLMDrawTranslucentDarkBox(x+14, y+20, x+26+n, y+2); XPLMDrawString(c, x+20, y+7, s, NULL, xplmFont_Proportional);
+}
 static int w_click(XPLMWindowID w, int mx, int my, XPLMMouseStatus s, void *r) {
-    (void)w; (void)mx; (void)my; (void)r; float x, y;
+    (void)w; (void)r; float x, y; int i;
+    if (s == xplm_MouseDown && (i = spot(mx, my)) >= 0) { put(i, 0); caught = 2; return 1; }
+    if (s == xplm_MouseUp && caught == 2) { caught = 0; return 1; }
     if (s == xplm_MouseDown) { caught = over(&x, &y); if (caught) touch(1); }
     else if (s == xplm_MouseUp && caught) { touch(0); caught = 0; return 1; }
     return caught;
 }
 static int w_right(XPLMWindowID w, int mx, int my, XPLMMouseStatus s, void *r) { (void)w; (void)mx; (void)my; (void)s; (void)r; return 0; }
 static void w_key(XPLMWindowID w, char k, XPLMKeyFlags f, char v, void *r, int l) { (void)w; (void)k; (void)f; (void)v; (void)r; (void)l; }
-static XPLMCursorStatus w_cursor(XPLMWindowID w, int mx, int my, void *r) { (void)w; (void)mx; (void)my; (void)r; float x, y; return over(&x, &y) ? xplm_CursorArrow : xplm_CursorDefault; }
+static XPLMCursorStatus w_cursor(XPLMWindowID w, int mx, int my, void *r) { (void)w; (void)mx; (void)my; (void)r; float x, y; return point >= 0 || over(&x, &y) ? xplm_CursorArrow : xplm_CursorDefault; }
 static int w_wheel(XPLMWindowID w, int mx, int my, int wh, int n, void *r) {
     (void)w; (void)mx; (void)my; (void)r; float x, y; if (wh || !over(&x, &y)) return 0;
     if (avi_on() && y < TOP) for (int i = 0; i < abs(n) && i < 5; i++) run(n > 0 ? "AviTab/wheel_up" : "AviTab/wheel_down");
@@ -381,7 +420,7 @@ static void cover(void) {
 static float loop(float dt, float a, int n, void *u) {
     (void)a; (void)n; (void)u; static float t; int out = !still();
     for (int i = 0; i < NOUT; i++) if (out) hand[i] = 0;                                 /* on the move: everything away, pilot in */
-    float want = held && !V(EXTERNAL); cam_ext = V(EXTERNAL) > 0;
+    float want = held && !V(EXTERNAL); walk = walking(); cam_ext = V(EXTERNAL) > 0;
     if (dt > .1f) dt = .1f;
     pos = want > pos ? fminf(want, pos+dt*2.5f) : fmaxf(want, pos-dt*2.5f); if (cam_ext) pos = 0;
     int av = avi_on();
@@ -415,7 +454,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     strcpy(name, "DenzyTablet"); strcpy(sig, "denzy.plane2.tablet"); strcpy(desc, "Tablet with checklists for Denzy Plane 2");
     XPLMEnableFeature("XPLM_USE_NATIVE_PATHS", 1); fonts();
     /* reloading the plane can start this again with the old memory: begin from nothing */
-    win = NULL; caught = ndr = tex = held = away = sent = cur = page = 0; pos = msgt = 0; avclick = NULL; menu = NULL; memset(hand, 0, sizeof hand); memset(shown, 0, sizeof shown); for (int i = 0; i < NREF; i++) R[i].r = NULL;
+    win = NULL; caught = ndr = tex = held = away = sent = cur = page = 0; pos = msgt = 0; avclick = NULL; menu = NULL; seen = 0; point = -1; memset(hand, 0, sizeof hand); memset(shown, 0, sizeof shown); for (int i = 0; i < NREF; i++) R[i].r = NULL;
     char p[1024]; XPLMGetPluginInfo(XPLMGetMyID(), NULL, p, NULL, NULL);          /* <plane>/plugins/DenzyTablet/64/lin.xpl, with \ on Windows */
     for (char *q = p; *q; q++) if (*q == '\\') *q = '/';
     for (int i = 0; i < 4; i++) { char *q = strrchr(p, '/'); if (q) *q = 0; }
@@ -426,7 +465,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
         snprintf(nm[NOUT+i], 64, "denzy/ground/by_hand/%s", OREF[i]); own(nm[NOUT+i], g_int, s_hand, 0, 0, &hand[i]);
     }
     static int one = 1;
-    own("denzy/tablet/working", g_int, 0, 0, 0, &one); own("denzy/tablet/away", g_int, s_bool, 0, 0, &away); own("denzy/tablet/page", g_int, s_page, 0, 0, &page);
+    own("denzy/tablet/working", g_int, 0, 0, 0, &one); own("denzy/ground/walking", g_int, 0, 0, 0, &walk); own("denzy/tablet/away", g_int, s_bool, 0, 0, &away); own("denzy/tablet/page", g_int, s_page, 0, 0, &page);
     own("denzy/tablet/held", 0, 0, g_flt, 0, &pos); own("denzy/tablet/brightness", 0, 0, g_light, s_bright, 0);
     int it = XPLMAppendMenuItem(XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), "Tablet", NULL, 0);
     menu = XPLMCreateMenu("Tablet", XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), it, onmenu, NULL);
