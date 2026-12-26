@@ -22,10 +22,19 @@ Flies like a small homebuilt (think BD-5): 70 hp, 410 lb empty, 720 lb max
 - Trim: flies level near zero trim at about 120kias with a 228 lb pilot. Slower needs some nose up, full throttle needs nose down
 - With full flaps, approach at 80kias. Keep a little power on until just above the runway, it sinks fast at idle
 - Stalls at 65kias clean (horn at 72, the right wing drops) and 62kias with gear and full flaps (horn at 63, it just sinks). Measured at 660 lb, add 3kt at 720 lb
+- Let go of the stick when it stalls: it flies again after 400ft or so. Hold it back and it rolls upside down, that costs up to 850ft
 - Going around: get the flaps and gear up early, it barely climbs with everything down
+- Engine out: glide at 80kias, 6.7 to 1 (about 1 nm for every 900ft). 90kias costs little and is safer in turns. Leave the gear up until you have the runway made, and the flaps until last. The prop stops at about 80kias. Then hold START with BATT on, it runs again after a second or so, or dive to 115kias, that costs about 600ft
+- Engine out after takeoff: nose down at once. Below 1200ft above the ground land ahead. Above that you can turn back: 45 degrees of bank at 90kias takes 950ft, without lining up with the runway. Never bank hard below 85kias, it stalls and rolls over
+- Landing without the engine: 88kias down to 75ft, then raise the nose smoothly. It touches down about 2300ft past the threshold and stops within 1000ft more
+- Crosswind: landed with up to 20kt across and took off with 15kt. Touch down with a little bank into the wind and the nose straight
+- Bumps throw it around, it is very light. In strong turbulence it can roll over, stay out of it
+- With gear and full flaps the horn sounds only just before the stall, watch the speed
+- Sideways it flies straight at full power. With less power it rolls slowly to the right, hold a little left stick
+- Balance: steady over the whole allowed range, 4.40 to 4.85ft. The stick gets lighter with the weight further back
 - Limits: flaps 100, gear 120, never exceed 190
 
-The takeoff, cruise, approach and stall numbers were measured in X-Plane 11 with no wind. The limits are calculated
+The takeoff, cruise, approach, stall, glide and turn back numbers were measured in X-Plane 11 with no wind, the glide and turn back at 698 lb and about 10000ft. The limits are calculated
 
 # Cockpit
 
