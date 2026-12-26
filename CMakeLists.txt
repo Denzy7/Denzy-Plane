@@ -1,6 +1,6 @@
-# Builds the two plugins into plugins/*/64/, where X-Plane looks for them:
+# Builds the three plugins into plugins/*/64/, where X-Plane looks for them:
 #   cmake -B build && cmake --build build
-# Downloads the X-Plane SDK and the OpenAL headers the first time. To use an SDK you have: -DFETCHCONTENT_SOURCE_DIR_XPSDK=/path/to/SDK
+# Downloads the X-Plane SDK, the OpenAL headers and what the rain needs the first time. To use an SDK you have: -DFETCHCONTENT_SOURCE_DIR_XPSDK=/path/to/SDK
 # Windows needs MinGW-w64 (not Visual Studio): add -G "MinGW Makefiles"
 # Windows from Linux: add -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc
 cmake_minimum_required(VERSION 3.20)
@@ -25,7 +25,16 @@ FetchContent_Declare(xpsdk SOURCE_SUBDIR none
 FetchContent_Declare(openal SOURCE_SUBDIR none
     URL https://github.com/kcat/openal-soft/archive/refs/tags/1.24.3.tar.gz
     URL_HASH SHA256=7e1fecdeb45e7f78722b776c5cf30bd33934b961d7fd2a11e0494e064cc631ce)
-FetchContent_MakeAvailable(xpsdk openal)
+FetchContent_Declare(librain SOURCE_SUBDIR none
+    URL https://codeload.github.com/skiselkov/librain/tar.gz/cbc42ef47bb412e522de067b1ea4000e2de97cf6
+    URL_HASH SHA256=c34aabdc392f184850567c7c0d9a6304aa56b662bc70e9daac10ce9d78d7988e DOWNLOAD_NAME librain.tar.gz)
+FetchContent_Declare(glew SOURCE_SUBDIR none
+    URL https://github.com/nigels-com/glew/releases/download/glew-2.2.0/glew-2.2.0.tgz
+    URL_HASH SHA256=d4fc82893cfb00109578d0a1a2337fb8ca335b3ceccf97b97e5cc7f08e4353e1)
+FetchContent_Declare(cglm SOURCE_SUBDIR none
+    URL https://github.com/recp/cglm/archive/refs/tags/v0.9.4.tar.gz
+    URL_HASH SHA256=101376d9f5db7139a54db35ccc439e40b679bc2efb756d3469d39ee38e69c41b)
+FetchContent_MakeAvailable(xpsdk openal librain glew cglm)
 find_path(XPLM_DIR XPLMPlugin.h PATHS ${xpsdk_SOURCE_DIR}/CHeaders/XPLM ${xpsdk_SOURCE_DIR}/SDK/CHeaders/XPLM NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED)
 
 if(WIN32)
@@ -80,6 +89,20 @@ target_link_libraries(DenzySound PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 set(FONT ${CMAKE_SOURCE_DIR}/plugins/DenzyTablet/src/font.bin)
 plugin(DenzyTablet plugins/DenzyTablet/src/denzytablet.c)
 target_link_libraries(DenzyTablet PRIVATE ${GL_LIB})
+
+# rain on the glass: librain (plugins/DenzyRain/LICENSES.txt)
+file(GLOB ACF plugins/DenzyRain/src/libacfutils/*.c)
+set(THEIRS ${ACF} ${librain_SOURCE_DIR}/src/librain.c ${librain_SOURCE_DIR}/src/obj8.c ${glew_SOURCE_DIR}/src/glew.c)
+plugin(DenzyRain plugins/DenzyRain/src/denzyrain.c)
+target_sources(DenzyRain PRIVATE ${THEIRS})
+set_source_files_properties(${THEIRS} PROPERTIES COMPILE_OPTIONS -w)
+target_compile_definitions(DenzyRain PRIVATE XPLM302 GLEW_STATIC GLEW_NO_GLU _GNU_SOURCE LIBACFUTILS_VERSION="22185d6")
+target_include_directories(DenzyRain SYSTEM PRIVATE plugins/DenzyRain/src/libacfutils ${librain_SOURCE_DIR}/src ${glew_SOURCE_DIR}/include ${cglm_SOURCE_DIR}/include)
+target_link_libraries(DenzyRain PRIVATE ${GL_LIB} Threads::Threads)
+if(WIN32)
+    target_compile_definitions(DenzyRain PRIVATE _WIN32_WINNT=0x0600 UNICODE _UNICODE)
+    target_link_libraries(DenzyRain PRIVATE dbghelp psapi)
+endif()
 
 # ctest --test-dir build: tries the tablet without X-Plane
 enable_testing()

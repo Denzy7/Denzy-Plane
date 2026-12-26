@@ -307,6 +307,7 @@ for k, x, d, cone in (('landing', -.30, 300, .95), ('taxi', .30, 200, .93)):
     q = m(x*.9, -.45, .25); L += ['LIGHT_PARAM airplane_%s_core %s 0 0 -1 0 0.2' % (k, q), 'LIGHT_PARAM airplane_%s_flare %s 0 0 -1 0 2.5' % (k, q),
                               'LIGHT_PARAM airplane_%s_glow %s 0 0 -1 0 0.4' % (k, q), 'LIGHT_PARAM airplane_%s_sp %s 1 1 1 0 %d %g' % (k, q, d, cone)]
 open(OUT+'/lights.obj', 'w').write('\n'.join(L)+'\n')
+exec(open(HERE+'/rain.py').read())
 for o in TMP: bpy.data.objects.remove(o)
 tick('exported')
 

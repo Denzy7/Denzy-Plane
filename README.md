@@ -62,6 +62,13 @@ The plugin in `plugins/DenzyTablet` draws it. It also does the clicking on chock
 
 These are only for looks, they don't change how the plane flies
 
+# Rain on the glass
+In rain, drops land on the canopy and run down. In flight the wind pushes them back. They stay for a minute and a half after the rain.
+- Only in the cockpit view, and only with OpenGL: with Vulkan or in VR there are no drops. You still hear the rain
+- It costs frame rate, but only while there are drops (about 5 of 36 fps in heavy rain on the PC it was tried on). To do without, remove `plugins/DenzyRain`
+
+It is drawn by [librain](https://github.com/skiselkov/librain) by Saso Kiselkov, in `plugins/DenzyRain`. Its licence is CDDL 1.0, see `plugins/DenzyRain/LICENSES.txt`.
+
 # Sounds
 
 Engine, exhaust, prop, starter, gear, flaps, tyres and wind are 3D: each sits at its place on the plane, and the cabin muffles them until the canopy opens.

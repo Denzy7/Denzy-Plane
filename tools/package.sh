@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/.."; V=${1:-$(git describe --tags --always)}; D="build/pack/DenzyPlane 2"
 rm -rf build/pack; mkdir -p "$D"
 git ls-files -z -- . ':!blender' ':!tools' ':!CMakeLists.txt' ':!.github' ':!.gitignore' ':!.gitattributes' ':!plugins/*/src/*' ':!plugins/*/64/*' | tar cf - --null -T - | tar xf - -C "$D"
-for n in DenzySound DenzyTablet; do
+for n in DenzySound DenzyTablet DenzyRain; do
     mkdir -p "$D/plugins/$n/64"
     for o in lin win mac; do
         if [ -f "plugins/$n/64/$o.xpl" ]; then cp "plugins/$n/64/$o.xpl" "$D/plugins/$n/64/"
