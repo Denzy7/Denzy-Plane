@@ -737,9 +737,9 @@ lathe('buckle', (0, -.605, 5.30), (0, 1, .25), [(0, .055), (.03, .055), (.036, .
 
 # ---- floor bits, pedals
 for s in (-1, 1): box('heel%d' % s, (s*.26, FLOOR+.012, 3.3), (.32, .02, 1.7), 'dark', 'int', bevel=.004)
-PD = I2+'controls/total_heading_ratio'
+PD, PDT = I2+'controls/total_heading_ratio', .16          # the travel of the pedals, the pilot's feet go with them (extras.py)
 for s in (-1, 1):
-    A = [trans([(-1, (0, 0, s*.16)), (1, (0, 0, -s*.16))], PD)]
+    A = [trans([(-1, (0, 0, s*PDT)), (1, (0, 0, -s*PDT))], PD)]
     box('pedal%d' % s, (s*.30, -.70, 2.52), (.24, .30, .025), 'metal', 'ckp', rot=((1, 0, 0), -18), bevel=.008, anim=A)
     for q in range(4): box('tread%d%d' % (s, q), (s*.30, -.80+.065*q, 2.565-.0212*q), (.21, .022, .02), 'dark', 'ckp', rot=((1, 0, 0), -18), bevel=.004, anim=A)
     cyl('pedarm%d' % s, (s*.30, -.72, 2.50), (s*.30, -.96, 2.42), .018, 'grey', 'ckp', anim=A)

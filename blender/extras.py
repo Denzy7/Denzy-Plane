@@ -45,8 +45,19 @@ THR_ = E_+'throttle_ratio[0]'
 LU, LF = arm(mx(SHO), mx(ELB), (-1.045, .19, 4.10), (-1.045, YCN-.10, 4.10), five(0, 1, 28, -28), THR_); LU, LF = ABOARD+LU, ABOARD+LF
 blob('p_body', [('e', (0, .46, 5.74), (.47, .44, .25), RC), ('e', (0, .02, 5.52), (.41, .46, .25), RC), ('e', (0, -.36, 5.36), (.40, .24, .28)), ('c', (-.45, .76, 5.88), (.45, .76, 5.88), .15, .15), ('c', (0, .72, 5.86), (0, .98, 5.82), .25, .16)], 'shirt', ratio=.22, anim=ABOARD)
 for s, A, e in ((-1, LU, mx(ELB)), (1, RU, ELR)): blob('p_uarm%d' % s, [('c', (s*.52, .74, 5.86), e, .165, .125)], 'shirt', ratio=.22, anim=A)
-blob('p_legs', [('c', (-.16, -.43, 5.36), (.16, -.43, 5.36), .255, .255)]+[q for s in (-1, 1) for q in (('c', (s*.23, -.42, 5.30), (s*.47, -.49, 4.12), .215, .150), ('c', (s*.47, -.49, 4.12), (s*.30, -.70, 2.86), .150, .10))], 'jeans', ratio=.18, anim=ABOARD)
-for s in (-1, 1): blob('p_shoe%d' % s, [('c', (s*.30, -.80, 2.84), (s*.30, -.70, 2.88), .10, .10), ('c', (s*.30, -.85, 2.86), (s*.30, -.63, 2.66), .085, .10)], 'boots', vox=.009, ratio=.3, anim=ABOARD)
+# the feet stay on the pedals: the leg slides with them (the hips hide that), the knee does the rest
+def leg(hip, knee, ank):
+    v = lambda p: Vector((p[1], p[2])); S, E, W = map(v, (hip, knee, ank)); a, b = (E-S).length, (W-E).length; an = lambda q: math.atan2(q.y, q.x); side = math.copysign(1, (E-S).cross(W-S)); sl, up, lo = [], [], []
+    for i in range(-4, 5):
+        d_ = -math.copysign(1, hip[0])*PDT*i/4; S1 = S+Vector((0, d_*(1 if d_ < 0 else .9))); T_ = W+Vector((0, d_)); d = T_-S1; r = min(d.length, (a+b)*.9999)
+        t = an(d)-side*math.acos(max(-1, min(1, (a*a+r*r-b*b)/(2*a*r)))); e = S1+Vector((math.cos(t), math.sin(t)))*a; w = lambda x: math.degrees((x+math.pi) % (2*math.pi)-math.pi); u = w(t-an(E-S)); f = w(an(T_-e)-an(W-E))
+        sl.append((i/4, (0, 0, S1.y-S.y))); up.append((i/4, u)); lo.append((i/4, f-u))
+    U = ABOARD+[trans(sl, PD), rot(hip, (1, 0, 0), up, PD)]; return U, U+[rot(knee, (1, 0, 0), lo, PD)]
+blob('p_hips', [('c', (-.16, -.43, 5.36), (.16, -.43, 5.36), .255, .255)], 'jeans', ratio=.25, anim=ABOARD)
+for s in (-1, 1):
+    HI, KN, AN = (s*.23, -.42, 5.30), (s*.47, -.49, 4.12), (s*.30, -.70, 2.86); AT, AS = leg(HI, KN, AN); PA = ABOARD+[trans([(-1, (0, 0, s*PDT)), (1, (0, 0, -s*PDT))], PD)]
+    blob('p_thigh%d' % s, [('c', HI, KN, .215, .150)], 'jeans', ratio=.2, anim=AT); blob('p_shin%d' % s, [('c', KN, AN, .150, .10)], 'jeans', ratio=.2, anim=AS)
+    blob('p_shoe%d' % s, [('c', (s*.30, -.80, 2.84), (s*.30, -.70, 2.88), .10, .10), ('c', (s*.30, -.85, 2.86), (s*.30, -.63, 2.66), .085, .10)], 'boots', vox=.009, ratio=.3, anim=PA)
 blob('p_farmR', [('c', ELR, (.135, -.19, 4.56), .125, .088)], 'shirt', ratio=.3, anim=RF)
 blob('p_farmL', [('c', (-.70, .06, 5.22), (-1.00, .20, 4.42), .125, .088)], 'shirt', ratio=.3, anim=LF)
 def hand(name, wrist, palm, grip, s, anim):
