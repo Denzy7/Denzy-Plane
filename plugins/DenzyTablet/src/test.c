@@ -2,7 +2,7 @@
    Run it with: ctest --test-dir build */
 #include "denzytablet.c"
 #if IBM
-#define realpath(a, b) _fullpath(b, a, 1024)
+#define realpath(a, b) _fullpath(b, a, 4096)
 #endif
 static struct { char n[96]; float v; int rw; XPLMGetDatai_f gi; XPLMSetDatai_f si; void *p; } D[400]; static int nd, avihere; static char cmds[4096]; static float now = 10;
 #if IBM
@@ -38,7 +38,7 @@ E void XPLMDebugString(const char *s) { fputs(s, stderr); }
 E float XPLMGetElapsedTime(void) { return now; }
 E XPLMPluginID XPLMGetMyID(void) { return 1; }
 E XPLMPluginID XPLMFindPluginBySignature(const char *s) { (void)s; return avihere ? 5 : XPLM_NO_PLUGIN_ID; }
-E void XPLMGetPluginInfo(XPLMPluginID i, char *n, char *p, char *s, char *d) { (void)i; (void)n; (void)s; (void)d; if (p) realpath("../64/lin.xpl", p); }
+E void XPLMGetPluginInfo(XPLMPluginID i, char *n, char *p, char *s, char *d) { (void)i; (void)n; (void)s; (void)d; char b[4096]; if (p && realpath("../64", b)) snprintf(p, 1024, "%s/lin.xpl", b); }        /* realpath wants room for 4096 */
 E void XPLMEnableFeature(const char *f, int e) { (void)f; (void)e; }
 E XPLMMenuID XPLMFindPluginsMenu(void) { return NULL; }
 E XPLMMenuID XPLMFindAircraftMenu(void) { return NULL; }
