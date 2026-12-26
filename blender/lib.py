@@ -233,7 +233,8 @@ def export(path, objs, tex=None, lit=None, header=(), base_light=None, uvs=None,
         if x['light'] != cur['light'] and (x['light'] or base_light):
             body.append('ATTR_light_level 0 1 '+(x['light'] or base_light)); cur['light'] = x['light']
             if not x['light']: cur['light'] = None
-        if x['manip'] != cur['manip']:
+        scr = ob.name.startswith('tab_scr')       # the tablet shows a piece of the plane's panel texture
+        if x['manip'] != cur['manip'] and not scr:
             body.append(x['manip'] or 'ATTR_manip_none'); cur['manip'] = x['manip']
         if x['anim']: body.append('ANIM_begin')
         for a in x['anim']:
@@ -247,7 +248,8 @@ def export(path, objs, tex=None, lit=None, header=(), base_light=None, uvs=None,
                 body.append('ANIM_trans_begin '+a[2])
                 body += ['ANIM_trans_key %g %s' % (v, fm([c*FT for c in d])) for v, d in a[1]]+['ANIM_trans_end']
             else: body.append('ANIM_%s %g %g %s' % tuple(a))
-        body.append('TRIS %d %d' % (s, n))
+        if scr: body.append('ATTR_cockpit'); cur['manip'] = 'x'        # no manipulator, not even _none: X-Plane would not tell where the mouse is on it
+        body += ['TRIS %d %d' % (s, n)]+['ATTR_no_cockpit']*scr
         if x['anim']: body.append('ANIM_end')
     L = ['A', '800', 'OBJ', '']
     if tex: L.append('TEXTURE '+tex)

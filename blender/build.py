@@ -755,5 +755,30 @@ for i in range(N):
 finish('comp_card', bm, 'white', 'int', sharp=180, recalc=False, decal=True, anim=[rot((cx, cy, cz), (0, 1, 0), [(0, 0), (360, 360)], I2+'gauges/indicators/compass_heading_deg_mag')])
 box('comp_lub', (cx, cy, cz+.055), (.003, .08, .003), 'orange', 'int', bevel=0)
 
+# ---- tablet on an arm over the right knee, plugins/DenzyTablet draws the picture. Held up in front of the pilot when denzy/tablet/held is 1
+DT = 'denzy/tablet/'; EYE = Vector((0, 1.40, 5.20)); TC, TH = Vector((.36, -.17, 3.83)), Vector((.05, 1.10, 3.92)); TSW, TSH = .62, .434
+def facing(c):
+    d = (EYE-c).normalized(); r = Vector((0, 1, 0)).cross(d).normalized(); return Matrix((r, d.cross(r), d)).transposed()        # columns: right, up, towards the eye
+R0 = facing(TC); q = (facing(TH) @ R0.transposed()).to_quaternion(); ax, an = q.axis, math.degrees(q.angle)
+IN = [hide(0, 0, DT+'working'), hide(1, 1, DT+'away')]; HELD = IN+[trans([(0, (0, 0, 0)), (1, tuple(TH-TC))], DT+'held'), rot(tuple(TC), tuple(ax), [(0, 0), (1, an)], DT+'held')]
+tb = lambda x, y, z: tuple(TC+R0 @ Vector((x, y, z)))
+def slab(name, w, h, prof, r, mat, dx=0, **k):
+    rows = []
+    for z, ins in prof:
+        row = []
+        for qx, qy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+            for a in (0, 22, 45, 68, 90): row.append(tb(dx+qx*(w/2-r)+(r-ins)*math.cos(rad(a0+a)), qy*(h/2-r)+(r-ins)*math.sin(rad(a0+a)), z))
+        rows.append(row)
+    return grid(name, rows, mat, 'int', closed=True, caps=True, sharp=40, **k)
+m = cmdb(DT+'hold', 'Tablet: hold it up / put it back')
+slab('tab_case', .74, .50, [(-.020, .014), (-.014, .003), (-.010, 0), (.008, 0), (.013, .003), (.014, .008)], .035, 'black', dx=.012, anim=HELD, manip=m)
+lathe('tab_btn', tb(.349, 0, .013), tuple(R0 @ Vector((0, 0, 1))), [(0, .019), (.004, .018), (.005, .014), (.003, 0)], 'metal', 'int', n=24, anim=HELD, manip=m)
+quad('tab_scr', tb(0, 0, .0148), tuple(R0.col[0]), tuple(R0.col[1]), TSW, TSH, (0, 0, 800/1024, 560/1024), 'int', light=DT+'brightness', anim=HELD)
+# holder and arm stay on the console
+slab('tab_plate', .20, .16, [(-.036, .006), (-.032, 0), (-.022, 0)], .02, 'dark', anim=IN)
+lathe('tab_ball', tb(0, 0, -.062), tuple(R0 @ Vector((0, 0, 1))), [(0, 0), (.003, .014), (.012, .022), (.022, .014), (.028, .018)], 'metal', 'int', n=20, anim=IN)
+tube('tab_arm', [tb(0, 0, -.058), tb(.02, -.03, -.11), (.53, -.30, 3.79), (.66, -.27, 3.84), (.735, -.20, 3.86), (.775, -.13, 3.86), (.80, YCN+.02, 3.86)], .016, 'black', 'int', n=12, anim=IN)
+box('tab_clamp', (.79, YCN+.012, 3.86), (.075, .024, .10), 'dark', 'int', bevel=.006, anim=IN); cyl('tab_screw', (.79, YCN+.022, 3.86), (.79, YCN+.045, 3.86), .016, 'metal', 'int', n=12, anim=IN)
+
 exec(open(HERE+'/extras.py').read())
 exec(open(HERE+'/finish.py').read())

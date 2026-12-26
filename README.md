@@ -29,11 +29,24 @@ The takeoff, cruise, approach and stall numbers were measured in X-Plane 11 with
 
 If the screens are dark: BATT, ALT and AVION on
 
+# Tablet
+
+On an arm over the right knee. Click its edge or the round button to hold it up in front of you, click again to put it back
+
+- Checklists: most items tick themselves when you do them, tap the others. The words are in `checklists.txt`
+- Plane: switches, lights, canopy, gear, flaps, fuel tank and dimmers. It won't raise the gear on the ground, or lower gear and flaps when too fast
+- Outside: put out or remove the chocks, tie-downs, covers, tow bar and pilot, one by one or all at once. Only when stopped with the engine off
+- Flight: speed, height, fuel left, weight, wind and the speeds to remember
+- AviTab: charts, maps and airports, if the AviTab plugin is installed
+
+It has its own battery. For a key or joystick button: `denzy/tablet/hold`, `denzy/tablet/remove` (take it out) and `denzy/tablet/check_next` (tick the next item). They are in the aircraft menu too.
+The plugin in `plugins/DenzyTablet` draws it (Linux). Without the plugin there is no tablet, the rest of the plane works as before. Rebuild it with `plugins/DenzyTablet/src/build.sh`
+
 # Looks
 
 - Liveries: Sunburst, Kenya and Bare Metal, next to the standard paint. Pick one under Customize in the aircraft menu
 - A pilot sits in the seat in outside views, looks around and moves the stick and throttle with you. You don't see the pilot from inside
-- Parked with the battery and engine off and the parking brake on, the pilot is gone and the chocks, tie-downs, tow bar, pitot cover and inlet plugs are out. Switch BATT on or release the brake and they go away
+- Parked with the battery and engine off and the parking brake on, the pilot is gone and the chocks, tie-downs, tow bar, pitot cover and inlet plugs are out. Switch BATT on or release the brake and they go away, or choose yourself on the tablet
 
 These are only for looks, they don't change how the plane flies
 

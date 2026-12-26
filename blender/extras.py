@@ -1,8 +1,11 @@
 # executed from build.py: the pilot (layer 'pil') and what stands around the parked plane (layer 'gnd'). Both end up in objects/extras.obj
 XB, XR, XK, XG = I2+'electrical/battery_on[0]', F2+'engines/engine_is_burning_fuel[0]', I2+'controls/parking_brake_ratio', 'sim/flightmodel/position/groundspeed'
 # parked: battery and engine off, parking brake on, standing still. Then the covers are on and nobody is in the seat
-PARKED = [show(-9, 9, XB), hide(1, 9, XB), hide(1, 9, XR), hide(-1, .5, XK), hide(.5, 9999, XG)]
-ABOARD = [hide(-9, 9, XB), show(1, 9, XB), show(1, 9, XR), show(-1, .5, XK), show(.5, 9999, XG), hide(0, 0, 'sim/graphics/view/view_is_external')]
+# the tablet can put them out or away by hand (1 / -1, see plugins/DenzyTablet). Without the plugin that is 0 and only the rules above count
+HAND = lambda n: [show(.5, 1.5, 'denzy/ground/by_hand/'+n), hide(-1.5, -.5, 'denzy/ground/by_hand/'+n)]
+AUTO = [show(-9, 9, XB), hide(1, 9, XB), hide(1, 9, XR), hide(-1, .5, XK), hide(.5, 9999, XG)]
+CHK, TIE, PCO, PLU, TOW = (AUTO+HAND(n) for n in ('chocks', 'tiedowns', 'pitot_cover', 'inlet_plugs', 'towbar'))
+ABOARD = [hide(-9, 9, XB), show(1, 9, XB), show(1, 9, XR), show(-1, .5, XK), show(.5, 9999, XG)]+HAND('pilot')+[hide(0, 0, 'sim/graphics/view/view_is_external')]
 
 # ================================================================= PILOT
 def blob(name, parts, mat, vox=.010, it=6, ratio=.3, anim=(), cut=None):
@@ -103,11 +106,11 @@ q = onshirt(0, -.40); lathe('p_buckle', (q[0], q[1], q[2]+.01), (0, .1, -1), [(0
 # ================================================================= PARKED
 GY = lambda z: -1.907+(z-1.67)*(1.907-1.75)/3.83          # ground under the plane as it stands loaded
 def ride(i): return [trans([(0, (0, -SAG[i], 0)), (.1, (0, -SAG[i]+.1/FT, 0))], F2+'gear/tire_vertical_deflection_mtr[%d]' % i)]      # stay on the ground when a lighter plane stands higher
-def ribbon(name, x, y0, y1, z, anim=PARKED):
+def ribbon(name, x, y0, y1, z, anim):
     rows = [[(x+a*.004+.012*math.sin(6*t), y0+(y1-y0)*t, z+b*.055+.02*t*math.sin(4*t)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for t in np.linspace(0, 1, 9)]
     grid(name, rows, 'ribbon', 'gnd', closed=True, caps=True, sharp=50, anim=anim)
 for s, i in ((-1, 1), (1, 2)):
-    x = s*(GX+.105); A = PARKED+ride(i)
+    x = s*(GX+.105); A = CHK+ride(i)
     for e in (-1, 1):       # yellow chocks, one in front of and one behind each main wheel
         r = [(5.5+e*.135, GY(5.5)-.004), (5.5+e*.40, GY(5.5)-.004), (5.5+e*.30, GY(5.5)+.165), (5.5+e*.262, GY(5.5)+.165)]
         grid('chock%d%d' % (s, e), [[(x+h, y, z) for z, y in r] for h in (-.27, .27)], 'safety', 'gnd', closed=True, caps=True, sharp=30, anim=A)
@@ -115,20 +118,20 @@ for s, i in ((-1, 1), (1, 2)):
     tube('chockrope%d' % s, [(x+s*(.30+.07*math.sin(math.pi*t)), GY(5.5)+.075-.068*min(1, 6*min(t, 1-t)), 5.5-.29+.58*t) for t in np.linspace(0, 1, 15)], .011, 'rope', 'gnd', n=8, anim=A)
     # wing tie-down: ring, rope, knot, peg
     x, z = s*5.0, 4.62; y = -.275-.055; g = (s*5.45, GY(4.0), 4.0)
-    tube('ring%d' % s, [(x, y-.035-.035*math.cos(a), z+.035*math.sin(a)) for a in np.linspace(0, 2*math.pi, 15)], .008, 'metal', 'gnd', n=6, anim=PARKED)
+    tube('ring%d' % s, [(x, y-.035-.035*math.cos(a), z+.035*math.sin(a)) for a in np.linspace(0, 2*math.pi, 15)], .008, 'metal', 'gnd', n=6, anim=TIE)
     T_l = [tuple(p+(q-p)*t for p, q in zip((x, y-.065, z), (g[0], g[1]+.06, g[2]))) for t in np.linspace(0, 1, 12)]
-    tube('rope%d' % s, [(a, b-.05*math.sin(math.pi*k/11), c) for k, (a, b, c) in enumerate(T_l)], .016, 'rope', 'gnd', n=8, anim=PARKED)
-    lathe('knot%d' % s, (x+s*.012, y-.115, z-.018), (0, -1, 0), [(0, .010), (.02, .036), (.06, .036), (.08, .010)], 'rope', 'gnd', n=10, anim=PARKED)
-    cyl('peg%d' % s, (g[0]+s*.03, g[1]+.12, g[2]-.05), (g[0]-s*.05, g[1]-.25, g[2]+.08), .018, 'metal', 'gnd', n=10, anim=PARKED)
-    ribbon('flag%d' % s, x, y-.10, y-.62, z)
+    tube('rope%d' % s, [(a, b-.05*math.sin(math.pi*k/11), c) for k, (a, b, c) in enumerate(T_l)], .016, 'rope', 'gnd', n=8, anim=TIE)
+    lathe('knot%d' % s, (x+s*.012, y-.115, z-.018), (0, -1, 0), [(0, .010), (.02, .036), (.06, .036), (.08, .010)], 'rope', 'gnd', n=10, anim=TIE)
+    cyl('peg%d' % s, (g[0]+s*.03, g[1]+.12, g[2]-.05), (g[0]-s*.05, g[1]-.25, g[2]+.08), .018, 'metal', 'gnd', n=10, anim=TIE)
+    ribbon('flag%d' % s, x, y-.10, y-.62, z, TIE)
     # plugs in the cooling inlets
     rows = [[(s*p[0], p[1], p[2]) for a in np.linspace(0, 2*math.pi, 28, False) for p in [body(.20+k*.105*math.sin(a), 2+k*24*math.cos(a), -h)]] for k, h in ((.03, .055), (.5, .055), (.86, .050), (.98, .030), (1, -.004))]
-    grid('plug%d' % s, rows, 'cover', 'gnd', closed=True, caps=False, outward=axis, sharp=50, anim=PARKED)
-    p = body(.20, 2, -.055); tube('plugloop%d' % s, [(s*(p[0]+.05*math.sin(a)), p[1]+.05*math.cos(a), p[2]) for a in np.linspace(0, math.pi, 9)], .009, 'belt', 'gnd', n=6, anim=PARKED); ribbon('plugflag%d' % s, s*(p[0]+.045), p[1]-.03, p[1]-.60, .20)
-y = B_(10.9); tube('ringT', [(0, y-.03-.035*math.cos(a), 10.9+.035*math.sin(a)) for a in np.linspace(0, 2*math.pi, 15)], .008, 'metal', 'gnd', n=6, anim=PARKED)
-tube('ropeT', [(0, y-.06+(GY(11.7)+.06-y+.06)*t-.03*math.sin(math.pi*t), 10.9+.8*t) for t in np.linspace(0, 1, 12)], .016, 'rope', 'gnd', n=8, anim=PARKED); cyl('pegT', (0, GY(11.7)+.12, 11.75), (0, GY(11.7)-.25, 11.6), .018, 'metal', 'gnd', n=10, anim=PARKED)
-lathe('pcover', (-5.6, -.42, 4.44), (0, 0, -1), [(0, .030), (.02, .036), (.36, .032), (.40, .022), (.41, 0)], 'cover', 'gnd', n=16, anim=PARKED, sharp=50); ribbon('pflag', -5.6, -.445, -1.12, 4.14)
+    grid('plug%d' % s, rows, 'cover', 'gnd', closed=True, caps=False, outward=axis, sharp=50, anim=PLU)
+    p = body(.20, 2, -.055); tube('plugloop%d' % s, [(s*(p[0]+.05*math.sin(a)), p[1]+.05*math.cos(a), p[2]) for a in np.linspace(0, math.pi, 9)], .009, 'belt', 'gnd', n=6, anim=PLU); ribbon('plugflag%d' % s, s*(p[0]+.045), p[1]-.03, p[1]-.60, .20, PLU)
+y = B_(10.9); tube('ringT', [(0, y-.03-.035*math.cos(a), 10.9+.035*math.sin(a)) for a in np.linspace(0, 2*math.pi, 15)], .008, 'metal', 'gnd', n=6, anim=TIE)
+tube('ropeT', [(0, y-.06+(GY(11.7)+.06-y+.06)*t-.03*math.sin(math.pi*t), 10.9+.8*t) for t in np.linspace(0, 1, 12)], .016, 'rope', 'gnd', n=8, anim=TIE); cyl('pegT', (0, GY(11.7)+.12, 11.75), (0, GY(11.7)-.25, 11.6), .018, 'metal', 'gnd', n=10, anim=TIE)
+lathe('pcover', (-5.6, -.42, 4.44), (0, 0, -1), [(0, .030), (.02, .036), (.36, .032), (.40, .022), (.41, 0)], 'cover', 'gnd', n=16, anim=PCO, sharp=50); ribbon('pflag', -5.6, -.445, -1.12, 4.14, PCO)
 # tow bar on the nose wheel
-A = PARKED+ride(0); ny, nz = -.90-.78*math.cos(rad(25)), 2-.78*math.sin(rad(25)); hz_ = -1.75; hy = GY(hz_)+.035
+A = TOW+ride(0); ny, nz = -.90-.78*math.cos(rad(25)), 2-.78*math.sin(rad(25)); hz_ = -1.75; hy = GY(hz_)+.035
 for s in (-1, 1): tube('tow%d' % s, [(s*.105, ny, nz), (s*.15, ny-.01, nz-.03), (s*.15, ny-.04, nz-.34), (s*.03, ny-.07, nz-.50)], .016, 'safety', 'gnd', n=8, anim=A)
 tube('towbar', [(0, ny-.07, nz-.47), (0, hy, hz_)], .020, 'cover', 'gnd', n=10, anim=A); tube('towgrip', [(-.24, hy, hz_), (.24, hy, hz_)], .024, 'black', 'gnd', n=10, anim=A)

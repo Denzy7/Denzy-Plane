@@ -55621,7 +55621,7 @@ ANIM_rotate_key 0.00719793 28.5121
 ANIM_rotate_key 0.0143959 19.604
 ANIM_rotate_key 0.0215938 12.2968
 ANIM_rotate_key 0.0287917 5.86822
-ANIM_rotate_key 0.0359897 -0
+ANIM_rotate_key 0.0359897 0
 ANIM_rotate_key 0.0431876 -5.48299
 ANIM_rotate_key 0.0503855 -10.6907
 ANIM_rotate_key 0.0575835 -15.6988
@@ -55784,7 +55784,7 @@ ANIM_rotate_key 0.00987436 25.4432
 ANIM_rotate_key 0.0197487 17.5013
 ANIM_rotate_key 0.0296231 10.9677
 ANIM_rotate_key 0.0394974 5.2261
-ANIM_rotate_key 0.0493718 -0
+ANIM_rotate_key 0.0493718 0
 ANIM_rotate_key 0.0592461 -4.86368
 ANIM_rotate_key 0.0691205 -9.46076
 ANIM_rotate_key 0.0789948 -13.8566
@@ -55901,7 +55901,7 @@ ANIM_rotate_key 0.00987436 25.4432
 ANIM_rotate_key 0.0197487 17.5013
 ANIM_rotate_key 0.0296231 10.9677
 ANIM_rotate_key 0.0394974 5.2261
-ANIM_rotate_key 0.0493718 -0
+ANIM_rotate_key 0.0493718 0
 ANIM_rotate_key 0.0592461 -4.86368
 ANIM_rotate_key 0.0691205 -9.46076
 ANIM_rotate_key 0.0789948 -13.8566

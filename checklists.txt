@@ -1,0 +1,107 @@
+# Checklists for Denzy Plane 2, shown on the tablet. Same format as Xchecklist (as clist.txt that plugin would open its own window too).
+# sw_item:what|how               you tick it
+# sw_item:what|how:dataref:value  ticks itself. value: 1  >0.5  <0.5  !0  or a range 0.2|0.6
+# Speeds and power are from the flight tests in README.md
+
+sw_checklist:Outside
+sw_item:Chocks|REMOVED:denzy/ground/chocks:0
+sw_item:Tie-downs|REMOVED:denzy/ground/tiedowns:0
+sw_item:Pitot cover|REMOVED:denzy/ground/pitot_cover:0
+sw_item:Inlet plugs|REMOVED:denzy/ground/inlet_plugs:0
+sw_item:Tow bar|REMOVED:denzy/ground/towbar:0
+sw_item:Fuel|ENOUGH FOR THE TRIP
+sw_item:Flight controls|FREE
+
+sw_checklist:Before start
+sw_item:Parking brake|SET:sim/cockpit2/controls/parking_brake_ratio:>0.5
+sw_item:Canopy|CLOSED:sim/cockpit2/switches/canopy_open:0
+sw_item:Fuel selector|BOTH:sim/cockpit2/fuel/fuel_tank_selector:4
+sw_item:Battery|ON:sim/cockpit2/electrical/battery_on[0]:1
+sw_item:Alternator|ON:sim/cockpit2/electrical/generator_on[0]:1
+sw_item:Avionics|ON:sim/cockpit2/switches/avionics_power_on:1
+sw_item:Fuel pump|ON:sim/cockpit2/engine/actuators/fuel_pump_on[0]:1
+sw_item:Beacon|ON:sim/cockpit2/switches/beacon_on:1
+
+sw_checklist:Start
+sw_item:Mixture|FULL FORWARD:sim/cockpit2/engine/actuators/mixture_ratio[0]:>0.9
+sw_item:Prop|FULL FORWARD:sim/cockpit2/engine/actuators/prop_rotation_speed_rad_sec[0]:>270
+sw_item:Throttle|OPEN A LITTLE:sim/cockpit2/engine/actuators/throttle_ratio[0]:0.02|0.35
+sw_item:Around the prop|CLEAR
+sw_item:Ignition key|BOTH:sim/cockpit2/engine/actuators/ignition_key[0]:>2.5
+sw_item:START button|HOLD UNTIL IT RUNS:sim/flightmodel2/engines/engine_is_burning_fuel[0]:1
+sw_item:Warning lights|CHECK
+
+sw_checklist:Taxi
+sw_item:Nav lights|ON:sim/cockpit2/switches/navigation_lights_on:1
+sw_item:Taxi light|ON:sim/cockpit2/switches/taxi_light_on:1
+sw_item:Altimeter|SET
+sw_item:Parking brake|RELEASED:sim/cockpit2/controls/parking_brake_ratio:<0.1
+sw_item:Brakes|TRY THEM
+
+sw_checklist:Before takeoff
+sw_item:Canopy|CLOSED:sim/cockpit2/switches/canopy_open:0
+sw_item:Flaps|1 NOTCH:sim/cockpit2/controls/flap_ratio:0.1|0.6
+sw_item:Trim|NEAR ZERO:sim/cockpit2/controls/elevator_trim:-0.15|0.15
+sw_item:Prop|FULL FORWARD:sim/cockpit2/engine/actuators/prop_rotation_speed_rad_sec[0]:>270
+sw_item:Strobes|ON:sim/cockpit2/switches/strobe_lights_on:1
+sw_item:Landing light|ON:sim/cockpit2/switches/landing_lights_on:1
+sw_item:Pitot heat|ON IN COLD CLOUD
+sw_item:Runway|ENOUGH (3400 ft)
+
+sw_checklist:Takeoff, climb
+sw_item:Throttle|FULL:sim/cockpit2/engine/actuators/throttle_ratio[0]:>0.95
+sw_item:Raise the nose|68 KIAS
+sw_item:Lifts off|80 KIAS
+sw_item:Gear|UP BELOW 120:sim/cockpit2/controls/gear_handle_down:0
+sw_item:Flaps|UP BELOW 100:sim/cockpit2/controls/flap_ratio:<0.05
+sw_item:Climb|95 KIAS
+sw_item:Taxi light|OFF:sim/cockpit2/switches/taxi_light_on:0
+
+sw_checklist:Cruise
+sw_item:Throttle|ABOUT 65%:sim/cockpit2/engine/actuators/throttle_ratio[0]:0.55|0.75
+sw_item:Trim|SET
+sw_item:Landing light|OFF:sim/cockpit2/switches/landing_lights_on:0
+sw_item:Fuel|CHECK
+
+sw_checklist:Landing
+sw_item:Altimeter|SET
+sw_item:Fuel selector|BOTH:sim/cockpit2/fuel/fuel_tank_selector:4
+sw_item:Landing light|ON:sim/cockpit2/switches/landing_lights_on:1
+sw_item:Gear|DOWN BELOW 120:sim/cockpit2/controls/gear_handle_down:1
+sw_item:Prop|FULL FORWARD:sim/cockpit2/engine/actuators/prop_rotation_speed_rad_sec[0]:>270
+sw_item:Mixture|FULL FORWARD:sim/cockpit2/engine/actuators/mixture_ratio[0]:>0.9
+sw_item:Flaps|FULL BELOW 100:sim/cockpit2/controls/flap_ratio:>0.95
+sw_item:Approach|80 KIAS, SOME POWER
+
+sw_checklist:After landing
+sw_item:Flaps|UP:sim/cockpit2/controls/flap_ratio:<0.05
+sw_item:Strobes|OFF:sim/cockpit2/switches/strobe_lights_on:0
+sw_item:Landing light|OFF:sim/cockpit2/switches/landing_lights_on:0
+sw_item:Taxi light|ON:sim/cockpit2/switches/taxi_light_on:1
+
+sw_checklist:Shutdown
+sw_item:Parking brake|SET:sim/cockpit2/controls/parking_brake_ratio:>0.5
+sw_item:Throttle|IDLE:sim/cockpit2/engine/actuators/throttle_ratio[0]:<0.05
+sw_item:Avionics|OFF:sim/cockpit2/switches/avionics_power_on:0
+sw_item:Mixture|CUT OFF:sim/cockpit2/engine/actuators/mixture_ratio[0]:<0.05
+sw_item:Ignition key|OFF:sim/cockpit2/engine/actuators/ignition_key[0]:0
+sw_item:Fuel pump|OFF:sim/cockpit2/engine/actuators/fuel_pump_on[0]:0
+sw_item:Alternator|OFF:sim/cockpit2/electrical/generator_on[0]:0
+sw_item:Battery|OFF:sim/cockpit2/electrical/battery_on[0]:0
+sw_item:Chocks|IN PLACE:denzy/ground/chocks:1
+
+sw_checklist:ENGINE FAILURE
+sw_item:Nose|DOWN, KEEP 80 KIAS
+sw_item:Landing place|PICK ONE
+sw_item:Fuel selector|BOTH:sim/cockpit2/fuel/fuel_tank_selector:4
+sw_item:Fuel pump|ON:sim/cockpit2/engine/actuators/fuel_pump_on[0]:1
+sw_item:Mixture|FULL FORWARD:sim/cockpit2/engine/actuators/mixture_ratio[0]:>0.9
+sw_item:Ignition key|BOTH, TRY START:sim/cockpit2/engine/actuators/ignition_key[0]:>2.5
+sw_item:Gear and flaps|DOWN WHEN SURE
+
+sw_checklist:ENGINE FIRE
+sw_item:Fuel|CUT OFF:sim/cockpit2/fuel/fuel_tank_selector:0
+sw_item:Fuel pump|OFF:sim/cockpit2/engine/actuators/fuel_pump_on[0]:0
+sw_item:Mixture|CUT OFF:sim/cockpit2/engine/actuators/mixture_ratio[0]:<0.05
+sw_item:Ignition key|OFF:sim/cockpit2/engine/actuators/ignition_key[0]:0
+sw_item:Land|NOW, 80 KIAS

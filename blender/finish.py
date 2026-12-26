@@ -331,7 +331,7 @@ vm['pil'] = vm['gnd'] = vmat('Extras', 'extras.png', nrm='extras_NRM.png'); vm['
 next(n for n in scr.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (.01, .012, .02, 1)
 cols = {}
 for o in OBJS:
-    l = meta(o)['layer']; o.data.materials.clear(); o.data.materials.append(vm.get(l, scr))
+    l = meta(o)['layer']; o.data.materials.clear(); o.data.materials.append(scr if o.name.startswith('tab_scr') else vm.get(l, scr))
     c = cols.get(l[:3]) or cols.setdefault(l[:3], bpy.data.collections.new({'int': 'Interior', 'ckp': 'Controls', 'ext': 'Exterior', 'pil': 'Pilot', 'gnd': 'Parked', 'gou': 'Glass outer', 'gin': 'Glass inner', 'scr': 'Screens'}[l[:3]]))
     c.objects.link(o); sc.collection.objects.unlink(o)
 for c in cols.values(): sc.collection.children.link(c)
