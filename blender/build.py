@@ -27,7 +27,7 @@ B_ = pchip([0, .10, .25, .5, .9, 1.4, 1.9, 2.6, 3.4, 4.4, 5.4, 6.4, 7.4, 8.4, 9.
            [-.312, -.44, -.55, -.68, -.82, -.94, -1.03, -1.14, -1.24, -1.30, -1.30, -1.22, -1.06, -.86, -.65, -.44, -.24, -.10, -.02])
 CZ = -.05
 def EX(z): return 2/2.5 if 1.6 <= z <= 7.9 else (1-.2*z/1.6 if z < 1.6 else min(.94, .8+.05*(z-7.9)))      # round at the spinner and tail
-Zf, Zr, Zbow, Zaft = 2.25, 10.0, 3.36, 6.42          # glass from Zf to Zaft, then the rear deck runs down to Zr
+Zf, Zr, Zbow, Zaft = 2.25, 10.0, 4.28, 6.42          # glass from Zf to Zaft, then the rear deck runs down to Zr. The bow frame is far back so its top is above the pilot's view
 _YC = pchip([Zf, 2.6, 3.0, 3.4, 4.1, 4.8, 5.4, 6.0, 6.5, 7.1, 7.7],
            [.735, .98, 1.24, 1.50, 1.88, 2.06, 2.09, 1.98, 1.75, 1.30, .78])
 _YD = pchip([Zaft, 6.9, 7.5, 8.2, 8.9, 9.5, Zr], [_YC(Zaft), 1.51, 1.22, .98, .80, .685, T_(Zr)])
@@ -94,11 +94,11 @@ def railstrip(name, za, zb, sgn, mat, layer, io, ii, hgt, n=22, drop=.015, **k):
     return grid(name, rows, mat, layer, closed=True, caps=True, **k)
 for s in (-1, 1):
     railstrip('sill%d' % s, Zbow+.005, Zaft-.005, s, 'frame', 'ext', .015, .035, .05, anim=[OPEN])
-    railstrip('wsill%d' % s, Zf+.01, Zbow-.005, s, 'frame', 'ext', .008, .03, .03, drop=.11)      # inner lip closes the gap down to the glareshield
+    railstrip('wsill%d' % s, Zf+.01, 3.355, s, 'frame', 'ext', .008, .03, .03, drop=.11); railstrip('wsilb%d' % s, 3.355, Zbow-.005, s, 'frame', 'ext', .008, .03, .03, n=12)      # inner lip closes the gap down to the glareshield
 # glass, outer and inner skins
 for lay, ins, ref in (('gout', 0, 'outward'), ('gin', .006, 'inward')):
     kw = {ref: lambda c: (0, .4, c[2])}
-    cgrid('windshield_'+lay, Zf+.002, Zbow-.03, 14, 'lens', lay, ins, sharp=60, **kw)
+    cgrid('windshield_'+lay, Zf+.002, Zbow-.03, 26, 'lens', lay, ins, sharp=60, **kw)
     cgrid('hatch_'+lay, Zbow+.03, Zaft-.03, 20, 'lens', lay, ins, sharp=60, anim=[OPEN], **kw)
 
 # ---- airfoils
@@ -398,7 +398,7 @@ hoop('ibow_moving', Zbow+.005, Zbow+.055, 'frame', 'int', .012, .038, anim=[OPEN
 hoop('iaft_moving', Zaft-.095, Zaft-.005, 'frame', 'int', .012, .055, anim=[OPEN])
 for s in (-1, 1):
     railstrip('isill%d' % s, Zbow+.01, Zaft-.01, s, 'frame', 'int', -.012, .06, .055, anim=[OPEN], bevel=.006)
-    railstrip('icoam%d' % s, Zbow, Zaft, s, 'console', 'int', -.01, .085, -.02 if False else .0, sharp=30)
+    railstrip('icoam%d' % s, 3.36, Zaft, s, 'console', 'int', -.01, .085, -.02 if False else .0, sharp=30)
 
 # ---- dash + glareshield
 ZP = 3.30                                     # panel face
