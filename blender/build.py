@@ -449,10 +449,10 @@ def g1000(tag, dev, cx):
     lx, rx = cx-(BW+SW)/4-.004, cx+(BW+SW)/4+.004
     top = YG+BH/2
     label('GARMIN' if False else 'DENZY  G1000', (cx, top-.014, f+.001), .015, px=18)
-    def dual(x, y, up, a, b, push, tip, txt):
+    def dual(x, y, up, a, b, push, tip, txt, inner=None):
         o, i = a, b
         knob('ko_%s_%s' % (tag, o), x, y, f, .036, .045, manip=cmdk('rotate_large', G+o+'_up', G+o+'_down', T+tip+' (outer)'))
-        knob('ki_%s_%s' % (tag, i), x, y, f+.045, .024, .035, 'key', manip=cmdk('rotate_small', G+i+'_up', G+i+'_down', T+tip+' (inner)'))
+        knob('ki_%s_%s' % (tag, i), x, y, f+.045, .024, .035, 'key', manip=inner or cmdk('rotate_small', G+i+'_up', G+i+'_down', T+tip+' (inner)'))
         if push: lathe('kp_%s_%s' % (tag, push), (x, y, f+.080), (0, 0, 1), [(0, .013), (.008, .012), (.010, 0)], 'grey', 'int', n=14,
                        anim=press(G+push), manip=cmdb(G+push, T+tip+' (push)'))
         label(txt, (x, y+.050, f+.001), .014)
@@ -473,7 +473,8 @@ def g1000(tag, dev, cx):
                        ('NAV', 'nav', 'nav mode'), ('VNV', 'vnv', 'vertical nav'), ('APR', 'apr', 'approach mode'), ('BC', 'bc', 'back course'),
                        ('VS', 'vs', 'vertical speed'), ('UP', 'nose_up', 'nose up'), ('FLC', 'flc', 'flight level change'), ('DN', 'nose_down', 'nose down'))):
         key(lx+(-.029 if k % 2 == 0 else .029), top-.318-.033*(k//2), .050, .025, t, c, tip)
-    dual(lx, top-.572, 0, 'alt_outer', 'alt_inner', None, 'selected altitude', 'ALT')
+    dual(lx, top-.572, 0, 'alt_outer', 'alt_inner', None, 'selected altitude', 'ALT',        # X-Plane's own alt_inner_up does nothing, so turn the altitude itself
+         'ATTR_manip_axis_knob rotate_small 0 50000 100 100 %sautopilot/altitude_dial_ft %sselected altitude (inner)' % (I2, T))
     # right column
     key(rx-.032, top-.062, .040, .024, '<->', 'com_ff', 'COM flip-flop'); vol(rx+.030, top-.062, 'cvol', 'COM')
     dual(rx, top-.158, 0, 'com_outer', 'com_inner', 'com12', 'COM frequency', 'COM')
