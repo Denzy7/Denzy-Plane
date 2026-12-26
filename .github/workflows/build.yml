@@ -1,0 +1,60 @@
+# Builds the plugins for Linux, Windows and Mac and packs the plane.
+# Every push: the zip is under Actions > the run > Artifacts. A tag like v1.0 also makes a release with the zip.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plugins:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-22.04, name: lin}      # an older Linux, so the plugins also load on older ones
+          - {os: windows-latest, name: win, args: '-G "MinGW Makefiles"'}
+          - {os: macos-latest, name: mac}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.name == 'lin'
+        run: sudo apt-get update && sudo apt-get install -y libgl-dev
+      - run: cmake -B build ${{ matrix.args }}
+      - run: cmake --build build
+      - name: Try the tablet without X-Plane
+        run: ctest --test-dir build --output-on-failure
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugins-${{ matrix.name }}
+          path: plugins/*/64/${{ matrix.name }}.xpl
+          if-no-files-found: error
+  package:
+    needs: plugins
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # to make the release
+    env:
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: plugins-*
+          path: plugins
+          merge-multiple: true
+      - run: ALL=1 sh tools/package.sh "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: build/DenzyPlane2-*.zip
+          archive: false
+      - if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$VERSION" build/DenzyPlane2-*.zip --verify-tag --generate-notes --title "DenzyPlane 2 $VERSION"

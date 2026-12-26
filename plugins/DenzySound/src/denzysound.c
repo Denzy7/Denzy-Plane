@@ -1,9 +1,18 @@
-/* DenzySound: 3D engine, prop, wind and system sounds for the DenzyPlane 2 (X-Plane 11, Linux).
+/* DenzySound: 3D engine, prop, wind and system sounds for the DenzyPlane 2 (X-Plane 11).
    Sound only: it never touches how the plane flies.
    Every sound sits at its real place on the plane. The cabin muffles what is outside until the canopy opens.
-   Build: build.sh   Test: test.c */
+   Build: CMakeLists.txt   Test: test.c */
 #define _GNU_SOURCE
+#if IBM
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#undef far
+#undef near
+#define dlopen(n, f) ((void *)LoadLibraryA(n))
+#define dlsym(l, n) ((void *)GetProcAddress((HMODULE)(l), n))
+#else
 #include <dlfcn.h>
+#endif
 #include <math.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -237,7 +246,14 @@ static float loop(float a, float b, int c, void *d) {
 }
 
 static int start(void) {
-    char path[1024], dir[1024], file[1400]; const char *names[] = {"libopenal.so.1", "libopenal.so"};
+    char path[1024], dir[1024], file[1400]; 
+#if IBM
+    char own[1024]; XPLMGetSystemPath(own); strncat(own, "Resources\\dlls\\64\\openal32.dll", sizeof own-strlen(own)-1); const char *names[] = {own, "openal32.dll"};        /* X-Plane brings one along */
+#elif APL
+    const char *names[] = {"/System/Library/Frameworks/OpenAL.framework/OpenAL", "OpenAL.framework/OpenAL"};
+#else
+    const char *names[] = {"libopenal.so.1", "libopenal.so"};
+#endif
     for (int i = 0; i < 2 && !lib; i++) lib = dlopen(names[i], RTLD_NOW | RTLD_LOCAL);
     if (!lib) { say("OpenAL not found (install openal), no engine sound"); return 0; }
 #define X(f) if (!(p_##f = (__typeof__(p_##f))dlsym(lib, #f))) { say("OpenAL is missing " #f); return 0; }
@@ -246,7 +262,8 @@ static int start(void) {
     if (!(dev = p_alcOpenDevice(NULL)) || !(ctx = p_alcCreateContext(dev, NULL))) { say("cannot open the sound device"); return 0; }
     if (p_alcIsExtensionPresent(NULL, "ALC_EXT_thread_local_context")) { setThread = (PFNALCSETTHREADCONTEXTPROC)p_alcGetProcAddress(NULL, "alcSetThreadContext"); getThread = (PFNALCGETTHREADCONTEXTPROC)p_alcGetProcAddress(NULL, "alcGetThreadContext"); }
     if (!setThread || !getThread) setThread = NULL;
-    XPLMGetPluginInfo(XPLMGetMyID(), NULL, path, NULL, NULL);                        /* .../plugins/DenzySound/64/lin.xpl */
+    XPLMGetPluginInfo(XPLMGetMyID(), NULL, path, NULL, NULL);                        /* .../plugins/DenzySound/64/lin.xpl, with \ on Windows */
+    for (char *s = path; *s; s++) if (*s == '\\') *s = '/';
     for (int i = 0; i < 2; i++) { char *s = strrchr(path, '/'); if (s) *s = 0; }
     snprintf(dir, sizeof dir, "%s", path);
     snprintf(file, sizeof file, "%s/volume.txt", dir); FILE *f = fopen(file, "r"); userVol = 1; if (f) { if (fscanf(f, "%f", &userVol) != 1) userVol = 1; fclose(f); } userVol = clampf(userVol, 0, 3);

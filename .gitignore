@@ -1,6 +1,10 @@
 .*
 !.gitignore
+!.gitattributes
+!.github
 *~
 *prefs.txt
 __pycache__/
 *.blend1
+build*/
+plugins/*/64/

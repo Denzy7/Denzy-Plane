@@ -5,7 +5,16 @@
 #include <string.h>
 #include <stdarg.h>
 #include <math.h>
+#include <stdint.h>
+#if IBM
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+#if APL
+#include <OpenGL/gl.h>
+#else
 #include <GL/gl.h>
+#endif
 #include "XPLMDataAccess.h"
 #include "XPLMDisplay.h"
 #include "XPLMGraphics.h"
@@ -23,8 +32,19 @@ typedef struct { u8 r, g, b; } Col;
 static void say(const char *m) { char b[1600]; snprintf(b, sizeof b, "DenzyTablet: %s\n", m); XPLMDebugString(b); }
 
 /* ------------------------------------------------------------------ drawing into memory */
-__asm__(".section .rodata\n.global font_bin\nfont_bin:\n.incbin \"font.bin\"\n.previous\n");
-extern const u8 font_bin[] __attribute__((visibility("hidden")));
+#if IBM
+#define RODATA ".section .rdata,\"dr\"\n"
+#elif APL
+#define RODATA ".section __TEXT,__const\n"
+#else
+#define RODATA ".section .rodata\n"
+#endif
+__asm__(RODATA "denzy_font:\n.incbin \"" FONT_BIN "\"\n.text\n");
+extern const u8 font_bin[] __asm__("denzy_font")
+#if !IBM
+    __attribute__((visibility("hidden")))
+#endif
+;
 enum { SMALL, TEXT, BOLD, HEAD, BIG, NFONT };
 static struct { int h, asc; const u8 *g[98]; } fnt[NFONT];
 static u8 px[H][W][4], shown[H][W][4]; static int dirty = 1;
@@ -373,8 +393,8 @@ static float loop(float dt, float a, int n, void *u) {
 /* datarefs for the 3D model, joysticks and other plugins */
 static int g_int(void *p) { return *(int *)p; }
 static void s_hand(void *p, int v) { if (still()) *(int *)p = v > 0 ? 1 : v < 0 ? -1 : 0; }
-static int g_out(void *p) { return isout((int)(long)p); }
-static void s_out(void *p, int v) { put((int)(long)p, v > 0); }
+static int g_out(void *p) { return isout((int)(intptr_t)p); }
+static void s_out(void *p, int v) { put((int)(intptr_t)p, v > 0); }
 static float g_flt(void *p) { return *(float *)p; }
 static float g_light(void *p) { (void)p; return bright; }
 static void s_bright(void *p, float v) { (void)p; bright = v < .15f ? .15f : v > 1 ? 1 : v; }
@@ -389,19 +409,20 @@ static int onhold(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (voi
 static int onaway(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) { away = !away; held = 0; } return 1; }
 static int onnext(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) tick_next(); return 1; }
 static struct { const char *n, *d; XPLMCommandCallback_f f; XPLMCommandRef r; } K[3] = {{"denzy/tablet/hold", "Tablet: hold it up / put it back", onhold, 0}, {"denzy/tablet/remove", "Tablet: take it out / put it in", onaway, 0}, {"denzy/tablet/check_next", "Tablet: tick the next checklist item", onnext, 0}};
-static void onmenu(void *m, void *i) { (void)m; XPLMCommandOnce(K[(long)i].r); }
+static void onmenu(void *m, void *i) { (void)m; XPLMCommandOnce(K[(intptr_t)i].r); }
 
 PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     strcpy(name, "DenzyTablet"); strcpy(sig, "denzy.plane2.tablet"); strcpy(desc, "Tablet with checklists for Denzy Plane 2");
     XPLMEnableFeature("XPLM_USE_NATIVE_PATHS", 1); fonts();
     /* reloading the plane can start this again with the old memory: begin from nothing */
     win = NULL; caught = ndr = tex = held = away = sent = cur = page = 0; pos = msgt = 0; avclick = NULL; menu = NULL; memset(hand, 0, sizeof hand); memset(shown, 0, sizeof shown); for (int i = 0; i < NREF; i++) R[i].r = NULL;
-    char p[1024]; XPLMGetPluginInfo(XPLMGetMyID(), NULL, p, NULL, NULL);          /* <plane>/plugins/DenzyTablet/64/lin.xpl */
+    char p[1024]; XPLMGetPluginInfo(XPLMGetMyID(), NULL, p, NULL, NULL);          /* <plane>/plugins/DenzyTablet/64/lin.xpl, with \ on Windows */
+    for (char *q = p; *q; q++) if (*q == '\\') *q = '/';
     for (int i = 0; i < 4; i++) { char *q = strrchr(p, '/'); if (q) *q = 0; }
     strncat(p, "/checklists.txt", sizeof p-strlen(p)-1); load_lists(p);
     static char nm[2*NOUT][64];
     for (int i = 0; i < NOUT; i++) {
-        snprintf(nm[i], 64, "denzy/ground/%s", OREF[i]); own(nm[i], g_out, s_out, 0, 0, (void *)(long)i);
+        snprintf(nm[i], 64, "denzy/ground/%s", OREF[i]); own(nm[i], g_out, s_out, 0, 0, (void *)(intptr_t)i);
         snprintf(nm[NOUT+i], 64, "denzy/ground/by_hand/%s", OREF[i]); own(nm[NOUT+i], g_int, s_hand, 0, 0, &hand[i]);
     }
     static int one = 1;
@@ -409,7 +430,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     own("denzy/tablet/held", 0, 0, g_flt, 0, &pos); own("denzy/tablet/brightness", 0, 0, g_light, s_bright, 0);
     int it = XPLMAppendMenuItem(XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), "Tablet", NULL, 0);
     menu = XPLMCreateMenu("Tablet", XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), it, onmenu, NULL);
-    for (long i = 0; i < 3; i++) { K[i].r = XPLMCreateCommand(K[i].n, K[i].d); XPLMRegisterCommandHandler(K[i].r, K[i].f, 1, NULL); XPLMAppendMenuItem(menu, K[i].d+8, (void *)i, 0); }
+    for (long i = 0; i < 3; i++) { K[i].r = XPLMCreateCommand(K[i].n, K[i].d); XPLMRegisterCommandHandler(K[i].r, K[i].f, 1, NULL); XPLMAppendMenuItem(menu, K[i].d+8, (void *)(intptr_t)i, 0); }
     return 1;
 }
 PLUGIN_API int XPluginEnable(void) { refresh(); XPLMRegisterDrawCallback(onpanel, xplm_Phase_Gauges, 0, NULL); XPLMRegisterFlightLoopCallback(loop, 1, NULL); return 1; }

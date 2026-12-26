@@ -1,10 +1,17 @@
 /* Tries the tablet without X-Plane: taps buttons, checks what they did, writes the pages as pictures.
-   gcc -std=gnu11 -DLIN=1 -DIBM=0 -DAPL=0 -DXPLM200 -DXPLM210 -DXPLM300 -DXPLM301 -DXPLM_DEPRECATED -I$SDK/CHeaders/XPLM test.c -o /tmp/tt -lm -lGL && /tmp/tt /tmp */
+   Run it with: ctest --test-dir build */
 #include "denzytablet.c"
+#if IBM
+#define realpath(a, b) _fullpath(b, a, 1024)
+#endif
 static struct { char n[96]; float v; int rw; XPLMGetDatai_f gi; XPLMSetDatai_f si; void *p; } D[400]; static int nd, avihere; static char cmds[4096]; static float now = 10;
+#if IBM
+#define E __declspec(dllexport)
+#else
 #define E __attribute__((visibility("default")))
-#define P(r) ((int)(long)(r)-1)
-E XPLMDataRef XPLMFindDataRef(const char *n) { for (int i = 0; i < nd; i++) if (!strcmp(D[i].n, n)) return (void *)(long)(i+1); if (!strncmp(n, "denzy", 5) || (!avihere && !strncmp(n, "avitab", 6))) return 0; snprintf(D[nd].n, 96, "%s", n); D[nd].rw = 1; return (void *)(long)(++nd); }
+#endif
+#define P(r) ((int)(intptr_t)(r)-1)
+E XPLMDataRef XPLMFindDataRef(const char *n) { for (int i = 0; i < nd; i++) if (!strcmp(D[i].n, n)) return (void *)(intptr_t)(i+1); if (!strncmp(n, "denzy", 5) || (!avihere && !strncmp(n, "avitab", 6))) return 0; snprintf(D[nd].n, 96, "%s", n); D[nd].rw = 1; return (void *)(intptr_t)(++nd); }
 E XPLMDataTypeID XPLMGetDataRefTypes(XPLMDataRef r) { return D[P(r)].gi ? xplmType_Int : xplmType_Float; }
 E int XPLMCanWriteDataRef(XPLMDataRef r) { return D[P(r)].rw; }
 E float XPLMGetDataf(XPLMDataRef r) { return D[P(r)].v; }
@@ -17,7 +24,7 @@ E int XPLMGetDatavi(XPLMDataRef r, int *f, int o, int m) { (void)o; (void)m; *f 
 E void XPLMSetDatavf(XPLMDataRef r, float *f, int o, int m) { (void)o; (void)m; D[P(r)].v = *f; }
 E void XPLMSetDatavi(XPLMDataRef r, int *f, int o, int m) { (void)o; (void)m; D[P(r)].v = *f; }
 E XPLMDataRef XPLMRegisterDataAccessor(const char *n, XPLMDataTypeID t, int w, XPLMGetDatai_f gi, XPLMSetDatai_f si, XPLMGetDataf_f a, XPLMSetDataf_f b, XPLMGetDatad_f c, XPLMSetDatad_f d, XPLMGetDatavi_f e, XPLMSetDatavi_f f, XPLMGetDatavf_f g, XPLMSetDatavf_f h, XPLMGetDatab_f i, XPLMSetDatab_f j, void *p, void *q) {
-    (void)t; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; (void)h; (void)i; (void)j; (void)q; snprintf(D[nd].n, 96, "%s", n); D[nd].rw = w; D[nd].gi = gi; D[nd].si = si; D[nd].p = p; return (void *)(long)(++nd); }
+    (void)t; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; (void)h; (void)i; (void)j; (void)q; snprintf(D[nd].n, 96, "%s", n); D[nd].rw = w; D[nd].gi = gi; D[nd].si = si; D[nd].p = p; return (void *)(intptr_t)(++nd); }
 E void XPLMUnregisterDataAccessor(XPLMDataRef r) { (void)r; }
 E XPLMCommandRef XPLMFindCommand(const char *n) { return strdup(n); }
 E XPLMCommandRef XPLMCreateCommand(const char *n, const char *d) { (void)d; return strdup(n); }
