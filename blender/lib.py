@@ -36,7 +36,7 @@ MAT = dict(
     blue=(.03, .10, .5), orange=(.85, .27, .03), white=(.8, .8, .78),
     grey=(.3, .31, .33), belt=(.045, .046, .052), tyre=(.028, .028, .03),
     prop=(.045, .045, .05), exhaust=(.40, .365, .33), chrome=(.80, .805, .82), frame=(.11, .115, .125),
-    glassred=(.8, .03, .03), glassgreen=(.02, .6, .12), lens=(.85, .87, .9))
+    bay=(.27, .33, .17), glassred=(.8, .03, .03), glassgreen=(.02, .6, .12), lens=(.85, .87, .9))
 
 OBJS = []
 def finish(name, bm, mat, layer, sharp=35, bevel=0, seg=2, subsurf=0, recalc=True,

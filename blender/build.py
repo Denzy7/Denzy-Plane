@@ -133,6 +133,7 @@ def hinge(a, b, frac, inc):       # hinge line through chord fraction at two sec
     ax = [q-p for p, q in zip(*P)]
     if ax[0] < 0: ax = [-v for v in ax]
     L = math.sqrt(sum(v*v for v in ax)); return P[0], [v/L for v in ax]
+TI = -2                  # tail tilt, same as _wing/16/_incidence in the .acf
 D30 = lambda lim: [(-lim, -lim), (lim, lim)]
 for s, i1, i2, ih in ((-1, 0, 2, 8), (1, 1, 3, 9)):
     R, M, T = (s*.71, -.65, 4.4, 3.0), (s*4.6922, -.3016, 4.5396, 2.1), (s*7.1822, -.0838, 4.6272, 1.3)
@@ -158,11 +159,11 @@ for s, i1, i2, ih in ((-1, 0, 2, 8), (1, 1, 3, 9)):
          anim=[rot(p, ax, D30(30), F2+'wing/aileron1_deg[%d]' % i2)])
     HR, HT = (s*.30, 0, 10.0, 1.7), (s*3.1559, 0, 10.5036, 1.1)
     h1 = lerp(HR, HT, 1/9); hin = (s*.05, 0, 9.956, 1.75)
-    surf('stab_root%d' % s, [hin, HR, h1], N09, 0, 1, 'tail')
-    surf('stab%d' % s, [h1, HT], N09, 0, .645, 'tail')
-    surf('stab_tip%d' % s, [HT]+[(HT[0]+s*.15*math.sin(rad(q)), HT[1], HT[2]+.20*(1-math.cos(rad(q))), HT[3]*(1-.45*(1-math.cos(rad(q)))), max(.10, math.cos(rad(q))**.8)) for q in (15, 30, 45, 58, 70, 80, 87)], N09, 0, 1, 'tail')
-    p, ax = hinge(h1, HT, .65, 0)
-    surf('elevator%d' % s, [cut(h1, g), cut(HT, -g)], N09, .652, 1, 'tail',
+    surf('stab_root%d' % s, [hin, HR, h1], N09, 0, 1, 'tail', inc=TI)
+    surf('stab%d' % s, [h1, HT], N09, 0, .645, 'tail', inc=TI)
+    surf('stab_tip%d' % s, [HT]+[(HT[0]+s*.15*math.sin(rad(q)), HT[1], HT[2]+.20*(1-math.cos(rad(q))), HT[3]*(1-.45*(1-math.cos(rad(q)))), max(.10, math.cos(rad(q))**.8)) for q in (15, 30, 45, 58, 70, 80, 87)], N09, 0, 1, 'tail', inc=TI)
+    p, ax = hinge(h1, HT, .65, TI)
+    surf('elevator%d' % s, [cut(h1, g), cut(HT, -g)], N09, .652, 1, 'tail', inc=TI,
          anim=[rot(p, ax, D30(30), F2+'wing/elevator1_deg[%d]' % ih)])
 VR, VT_ = (0, .5, 10.0, 2.0), (0, 2.9148, 10.6470, 1.0)
 v1, v0 = lerp(VR, VT_, 1/8), (0, .25, 9.933, 2.1)
@@ -220,22 +221,32 @@ for s in (-1, 1):
 inlet('chin', .36, -88, .13, 26, 1, lip=.014)
 tube('pitot', [(-5.6, -.24, 4.6), (-5.6, -.40, 4.55), (-5.6, -.42, 4.45), (-5.6, -.42, 4.1)], .014, 'metal', 'ext', n=8)
 surf('antenna', [(0, -1.05-.42*t, 7.15+.26*t, .30-.17*t, 1.3) for t in (0, .5, 1)], N09, 0, 1, 'tail', vertical=True)
-# ---- landing gear (drawn extended)
+# ---- landing gear (drawn as it stands loaded). X-Plane hangs an unloaded wheel lower by the static deflection
+#      and counts tire_vertical_deflection from there, so the legs do the same
+with open(ROOT+'/DenzyPlane2.acf') as f_: SAG = {int(l.split('/')[1]): float(l.split()[2]) for l in f_ if l.startswith('P _gear/') and '/_stat_def ' in l}
 def gear(i, x, y, z, lon, r, w, retr_axis, retr, leg=.5):
     o1 = leg-.26 if i == 0 else leg-.40            # end of the outer tube
     G = 'gear/%s['+str(i)+']'; piv = (x, y, z)
     d = (0, -math.cos(rad(lon)), -math.sin(rad(lon)))
     at = lambda t, ox=0, oz=0: (x+ox, y+d[1]*t, z+d[2]*t+oz)
-    A = [rot(piv, retr_axis, [(0, retr), (1, 0)], F2+G % 'deploy_ratio')]
+    A = [rot(piv, retr_axis, [(0, retr), (.2, retr), (.85, 0), (1, 0)], F2+G % 'deploy_ratio')]      # doors open first and close last
     if i == 0: A.append(rot(piv, (0, d[1], d[2]), D30(45), F2+G % 'tire_steer_actual_deg'))
     cyl('oleo%d' % i, at(-.08), at(o1), .038 if i == 0 else .044, 'white', 'ext', anim=A)
-    C = A+[trans([(0, (0, 0, 0)), (.1, (0, .1/FT, 0))], F2+G % 'tire_vertical_deflection_mtr')]
-    cyl('piston%d' % i, at(o1-.14), at(leg-.16 if i == 0 else leg-.03), .024 if i == 0 else .028, 'metal', 'ext', anim=C)
+    sag = SAG[i]; dfl = F2+G % 'tire_vertical_deflection_mtr'; up = lambda v: (0, v, v*math.tan(rad(lon)))      # along the leg
+    C = A+[trans([(0, (0, 0, 0)), (.2, (0, 0, 0)), (.85, up(-sag)), (1, up(-sag))], F2+G % 'deploy_ratio'), trans([(0, (0, 0, 0)), (.1, up(.1/FT))], dfl)]
+    cyl('piston%d' % i, at(o1-.34), at(leg-.16 if i == 0 else leg-.03), .024 if i == 0 else .028, 'metal', 'ext', anim=C)
     hw = w/2+.035; ax = at(leg)
-    for q, (t0, t1) in enumerate(((leg-.34, leg-.25), (leg-.25, leg-.16)) if i == 0 else ((o1-.06, o1+.10), (o1+.10, leg-.08))):      # scissor link behind the leg
-        a_, b_ = at(t0, 0, .035+.05*(q == 1)), at(t1, 0, .085-.05*(q == 1)); cyl('link%d%d' % (i, q), a_, b_, .013, 'metal', 'ext', n=8, anim=A if q == 0 else C)
+    # scissor link behind the leg: two equal arms, hinged on the tube and on the axle end, folding as the leg moves
+    t0, t1 = (leg-.34, leg-.16) if i == 0 else (o1+.02, leg-.08); s0 = (t1-t0); k_ = 1/math.cos(rad(lon)); arm = (s0+sag*k_)/2*1.03
+    fold = lambda v: math.degrees(math.acos(min(1, (s0+(sag-v/FT)*k_)/2/arm)))      # v = deflection in metres
+    fs_ = 1 if i == 0 else -1          # behind the nose leg, in front of the main ones: the wing is thicker there
+    U, D_ = at(t0, 0, .035*fs_), at(t1, 0, .035*fs_); w_ = math.sqrt(arm**2-(s0/2)**2); E_ = tuple((p+q)/2+fs_*w_*n_ for p, q, n_ in zip(U, D_, (0, d[2], -d[1])))
+    f0_ = fold(sag*FT); vs = [sag*FT*k/5 for k in range(9)]; vs = [v for v in vs if s0+(sag-v/FT)*k_ > .04]
+    for q, (p_, sg, base) in enumerate(((U, -1, A), (D_, 1, C))):
+        an = base+[rot(p_, (1, 0, 0), [(v, fs_*sg*(fold(v)-f0_)) for v in vs], dfl)]
+        for h_ in (-.018, .018): cyl('link%d%d%d' % (i, q, h_ > 0), (x+h_, p_[1], p_[2]), (x+h_, E_[1], E_[2]), .008, 'metal', 'ext', n=8, anim=an)
+        cyl('linkpin%d%d' % (i, q), (x-.03, p_[1], p_[2]), (x+.03, p_[1], p_[2]), .010, 'metal', 'ext', n=8, anim=base)
     if i == 0:
-        for q in (-1, 1): box('ndoor%d' % q, (q*.155, y-.21, z-.12), (.012, .17, .56), 'white', 'ext', anim=[rot((q*.155, y-.12, z), (0, 0, 1), [(0, q*88), (1, 0)], F2+G % 'deploy_ratio')], bevel=.005)
         box('forkT', at(leg-.17), (2*hw+.03, .035, .06), 'white', 'ext', anim=C, bevel=.01)
         for s in (-1, 1): cyl('fork%d' % s, at(leg-.17, s*hw), at(leg, s*hw), .017, 'white', 'ext', anim=C)
         cyl('axle0', (x-hw, ax[1], ax[2]), (x+hw, ax[1], ax[2]), .013, 'metal', 'ext', anim=C)
@@ -264,28 +275,97 @@ def gear(i, x, y, z, lon, r, w, retr_axis, retr, leg=.5):
         cyl('valve'+N, pt(.10, rr-.034, .5), pt(.34, rr-.040, .5), .004, 'black', 'ext', n=6, anim=H)
     if i:
         s = -1 if x < 0 else 1
-        rows = []                                                      # leg door, gently curved with rounded lower corners
-        for k in range(13):
-            h = k/12; hz = .17-.022*h-(.075*(1-math.sqrt(max(0, 1-((h-.84)/.16)**2))) if h > .84 else 0)
-            pts = [(q*hz, .014*(1-q*q)) for q in (-1, -.6, -.2, .2, .6, 1)]
-            rows.append([(x+s*(.143+b), y-.04-.58*h, z+a) for a, b in pts]+[(x+s*(.133+b), y-.04-.58*h, z+a) for a, b in pts[::-1]])
-        grid('door%d' % i, rows, 'white', 'ext', closed=True, caps=True, anim=A, sharp=40)
-        for q in (.10, .50): box('dstay%d%g' % (i, q), (x+s*.085, y-q, z), (.13, .03, .04), 'metal', 'ext', anim=A, bevel=0)
         lathe('disc%d' % i, c, (-s, 0, 0), [(.31*w, 0), (.31*w, .118), (.36*w, .122), (.40*w, .118), (.40*w, .060), (.44*w, .050), (.44*w, 0)], 'metal', 'ext', n=32, anim=H, sharp=35)
-        box('caliper%d' % i, (cx-s*.40*w, ax[1]+.055, ax[2]+.082), (.050, .075, .060), 'dark', 'ext', anim=C, bevel=.008)
-        tube('hose%d' % i, [(cx-s*.44*w, ax[1]+.09, ax[2]+.085), (cx-s*.50*w, ax[1]+.17, ax[2]+.085), (x+s*.03, ax[1]+.27, ax[2]+.055), (x, ax[1]+.36, ax[2]+.047)], .006, 'black', 'ext', n=6, anim=C)
+        box('caliper%d' % i, (cx-s*.40*w, ax[1]+.055, ax[2]-.082), (.050, .075, .060), 'dark', 'ext', anim=C, bevel=.008)
+        tube('hose%d' % i, [(cx-s*.44*w, ax[1]+.09, ax[2]-.085), (cx-s*.50*w, ax[1]+.17, ax[2]-.085), (x+s*.03, ax[1]+.27, ax[2]-.055), (x, ax[1]+.36, ax[2]-.047)], .006, 'black', 'ext', n=6, anim=C)
+GX = 2.40                # main leg; the tyre is .105 further out, that is _gear_x in the .acf (sync_acf.py)
 gear(0, 0, -.90, 2.0, 25, .30, .13, (1, 0, 0), 100, .78)
-gear(1, -2.15, -.47, 5.5, 0, .30, .15, (0, 0, 1), 90, .98)
-gear(2, 2.15, -.47, 5.5, 0, .30, .15, (0, 0, 1), -90, .98)
-# open wheel wells under the wing, only there while the gear is out
-def wing_low(X, z):
+gear(1, -GX, -.485, 5.5, 0, .30, .15, (0, 0, 1), 90, .965)
+gear(2, GX, -.485, 5.5, 0, .30, .15, (0, 0, 1), -90, .965)
+# ---- wheel bays: openings cut in the skin, a lined box behind them, and doors made from the skin that was cut out
+def pm(v): return (v.x/FT, v.z/FT, -v.y/FT)
+def carve(names, poly_, delete=True, grow=0):
+    """cut a convex outline [(x, z)] through the downward skin of the named objects; returns the cut-out faces in feet"""
+    cx, cz = (sum(q[k] for q in poly_)/len(poly_) for k in (0, 1)); out = []
+    ar = sum(a[0]*b[1]-b[0]*a[1] for a, b in zip(poly_, poly_[1:]+poly_[:1])); pl = poly_ if ar > 0 else poly_[::-1]
+    for o in OBJS:
+        if o.name not in names: continue
+        bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update()
+        for cap in (False, True):          # the closed ends where two wing pieces meet would stand across the bay
+            fs = [f for f in bm.faces if (abs(f.normal.x) > .99 and abs(abs(f.calc_center_median().x/FT)-1.376) < .01 if cap else f.normal.z < -.15)]
+            for a, b in zip(pl, pl[1:]+pl[:1]):
+                if not fs: break
+                n = Vector((b[1]-a[1], -(b[0]-a[0]), 0)).normalized(); co = Vector((a[0], a[1], 0))+n*grow      # outward, in x/z
+                g = bmesh.ops.bisect_plane(bm, geom=list({v for f in fs for v in f.verts}|{e for f in fs for e in f.edges})+fs, dist=1e-6,
+                                           plane_co=B((co.x, 0, co.y)), plane_no=Vector((n.x, -n.y, 0)))['geom']
+                keep_ = []
+                for f in g:
+                    if isinstance(f, bmesh.types.BMFace):
+                        c = pm(f.calc_center_median())
+                        if (c[0]-co.x)*n.x+(c[2]-co.y)*n.y < 0: keep_.append(f)
+                fs = keep_
+            if not cap: out += [[pm(v.co) for v in f.verts] for f in fs]
+            if delete: bmesh.ops.delete(bm, geom=fs, context='FACES')
+        if delete: bm.to_mesh(o.data)
+        bm.free()
+    assert out, names; return out
+def rim(faces):
+    """edges that only one face uses"""
+    k = lambda p: tuple(round(c, 3) for c in p); E = {}
+    for f in faces:
+        for a, b in zip(f, f[1:]+f[:1]):
+            if k(a) != k(b): E.setdefault(frozenset((k(a), k(b))), []).append((a, b))
+    joint = lambda e: all(abs(abs(q[0])-1.3737) < .002 for q in e)      # where two wing pieces meet, their points differ
+    return [e[0] for e in E.values() if len(e) == 1 and not joint(e[0])]
+def shell(name, faces, lift, mat, facing=None, **k):
+    """the skin faces, a copy at lift(p) and the walls between; facing=-1: only the copy and the walls, seen from below"""
+    top = [[lift(p) for p in f] for f in faces]; F = top+[[a, b, lift(b), lift(a)] for a, b in rim(faces)]+([] if facing else faces)
+    bm = bmesh.new()
+    for f in F:
+        try: bm.faces.new([bm.verts.new(B(p)) for p in f])
+        except ValueError: pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-4); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if facing:
+        s = max((f for f in bm.faces if abs(f.normal.z) > .8), key=lambda f: f.calc_area())
+        if s.normal.z*facing < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    return finish(name, bm, mat, 'ext', recalc=False, sharp=40, **k)
+def turn(p, piv, ax, deg): return tuple(Matrix.Rotation(rad(deg), 3, Vector(ax)) @ (Vector(p)-Vector(piv))+Vector(piv))
+def door(name, faces, piv, ax, ang, i, mat, stays):
+    """stays: open while the gear is down (drawn open), otherwise it closes again behind the leg (drawn closed)"""
+    L_ = Vector(ax).length; ax = [c/L_ for c in ax]; dr = F2+'gear/deploy_ratio[%d]' % i; lift = lambda p: (p[0], p[1]+.014, p[2])
+    if stays:
+        keys = [(0, -ang), (.2, 0), (1, 0)]; ob = shell(name, faces, lift, mat, anim=[rot(piv, ax, keys, dr)])
+        M_ = Matrix.Translation(B(piv)) @ Matrix.Rotation(rad(ang), 4, B(ax)) @ Matrix.Translation(-B(piv)); ob.data.transform(M_)
+    else: ob = shell(name, faces, lift, mat, anim=[rot(piv, ax, [(0, 0), (.2, ang), (.85, ang), (1, 0)], dr)])
+def wing_y(X, z, side_):
     q = lerp(R, M, (X-.71)/3.9822); ch = float(np.interp(X, [1.07, 1.17, 1.27, 1.376, 4.7], [3.11, 3.01, 2.93, 2.85, 2.1])); th = float(np.interp(X, [1.07, 1.17, 1.27, 1.376], [1.21, 1.09, 1.02, 1]))
-    qz = q[2]-.10*max(0, ch-q[3]); f = (z-qz)/ch+.25; return q[1]+N24[1](min(max(f, 0), 1))[1]*th*ch-(f-.25)*ch*math.sin(rad(2))-.006
+    qz = q[2]-.10*max(0, ch-q[3]); f = (z-qz)/ch+.25; return q[1]+N24[1](min(max(f, 0), 1))[side_]*th*ch-(f-.25)*ch*math.sin(rad(2))
+XW, ZW, RW = GX-.965, 5.5, .325          # centre of the stowed wheel
 for s, i in ((-1, 1), (1, 2)):
-    rows = []
-    for k in range(25):
-        X = 1.02+1.20*k/24; d = X-1.17; hz = max(.085, math.sqrt(max(0, .325**2-d*d))); rows.append([(s*X, wing_low(X, 5.5+hz*t), 5.5+hz*t) for t in (-1, -.5, 0, .5, 1)])
-    grid('well%d' % i, rows, 'dark', 'ext', outward=lambda c: (c[0], 5, c[2]), anim=[hide(0, .02, F2+'gear/deploy_ratio[%d]' % i)])
+    N_ = ('wing_in%d' % s, 'wing_flapbay%d' % s)
+    arc = [(s*(XW+RW*math.cos(rad(q))), ZW+RW*math.sin(rad(q))) for q in range(-90, 91, 12)]
+    WH = [(s*(XW-RW), ZW-.25), (s*(XW-.22), ZW-RW)]+arc+[(s*(XW-.22), ZW+RW), (s*(XW-RW), ZW+.25)]
+    LG = [(s*(XW+.10), ZW-.24), (s*(GX+.07), ZW-.24), (s*(GX+.07), ZW+.13), (s*(XW+.10), ZW+.13)]
+    dw = carve(N_, WH, False, -.004); cut_ = carve(N_, WH, True, .004); dl = carve(N_, LG, False, -.004); cut_ += carve(N_, LG)
+    shell('well%d' % i, cut_, lambda p: (p[0], max(wing_y(abs(p[0]), p[2], 0)-.012, p[1]+.02), p[2]), 'bay', facing=-1)
+    hx = XW-RW; door('wdoor%d' % i, dw, (s*hx, wing_y(hx, ZW, 1), ZW), (0, 0, 1), -88*s, i, 'wing', False)
+    hx = GX+.066; door('ldoor%d' % i, dl, (s*hx, wing_y(hx, ZW, 1), ZW), (0, 0, 1), 103*s, i, 'wing', True)
+def belly(x, z):
+    a, b = -90, 0
+    for _ in range(40):
+        m_ = (a+b)/2
+        if body(z, m_)[0] < x: a = m_
+        else: b = m_
+    return body(z, a)[1]
+NW, Z0, Z1, Z2 = .155, .87, 1.70, 2.20          # nose bay: half width, front, door split, back
+quad_ = lambda x0, x1, z0, z1: [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+nd = [(s, k, carve(('body',), quad_(*sorted((s*.0, s*NW)), z0, z1), False, -.003)) for s in (-1, 1) for k, z0, z1 in ((0, Z0, Z1), (1, Z1, Z2))]
+cut_ = carve(('body',), quad_(-NW, NW, Z0, Z2)); shell('well0', cut_, lambda p: (p[0], -.11 if p[2] < 1.90 else -.11-(p[2]-1.90)*1.9, p[2]), 'bay', facing=-1)
+for s, k, f_ in nd:
+    z0, z1 = (Z0, Z1) if k == 0 else (Z1, Z2); y0, y1 = belly(NW, z0), belly(NW, z1)
+    door('ndoor%d%d' % (s, k), f_, (s*NW, y0, z0), (0, y1-y0, z1-z0), 94*s, 0, 'fuse', k == 1)
+for k, z in enumerate((1.02, 1.36, 1.70)):          # frames in the nose bay
+    for s in (-1, 1): box('wellrib%d%d' % (s, k), (s*(NW-.007), -.42, z), (.012, .56, .035), 'bay', 'ext', bevel=.003)
 # ---- light lenses
 for s, m in ((-1, 'glassred'), (1, 'glassgreen')):
     lathe('nav%d' % s, (s*7.32, -.066, 4.42), (s*.62, 0, -.78), [(0, .045), (.03, .042), (.055, .028), (.066, 0)], m, 'ext', n=14,
@@ -305,8 +385,8 @@ def tubring(z):
         p = body(z, -90+(r+90)*i/22, INS)
         h.append((p[0], max(p[1], FLOOR), z))
     return [(-x, y, q) for x, y, q in h[::-1]]+h[1:]
-Zfw, Zbk = 1.98, 6.42
-grid('tub', [tubring(z) for z in [Zfw, 2.12]+ease(Zf, 3.3, 10)+stations(3.5, Zbk, 14)], 'tub', 'int', inward=lambda c: (0, 0, c[2]), sharp=45)
+Zfw, Zbk = 2.215, 6.42
+grid('tub', [tubring(z) for z in [Zfw]+ease(Zf, 3.3, 10)+stations(3.5, Zbk, 14)], 'tub', 'int', inward=lambda c: (0, 0, c[2]), sharp=45)
 def wall(name, z, face, pts, mat='tub'):
     return grid(name, [[(0, 0, z)]*len(pts), pts], mat, 'int', sharp=20, **{face[0]: lambda c: (c[0], c[1], face[1])})
 wall('firewall', Zfw, ('outward', -9), tubring(Zfw), 'floor')
