@@ -5,9 +5,12 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <math.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+#include <unistd.h>
 #include <AL/al.h>
 #include <AL/alc.h>
 #include <AL/alext.h>
@@ -33,6 +36,35 @@ static void *lib; static ALCdevice *dev; static ALCcontext *ctx, *prev;
 static void say(const char *m) { char b[1600]; snprintf(b, sizeof b, "DenzySound: %s\n", m); XPLMDebugString(b); }
 static void enter(void) { if (setThread) { prev = getThread(); setThread(ctx); } else { prev = p_alcGetCurrentContext(); p_alcMakeContextCurrent(ctx); } }
 static void leave(void) { if (setThread) setThread(prev); else p_alcMakeContextCurrent(prev); }
+
+/* X-Plane stops calling plugins in the flight configuration screen and while loading, but the loops would play on at their
+   last volume. A small thread pauses the sound device when the calls stop, the next call resumes it. */
+static LPALCDEVICEPAUSESOFT devPause; static LPALCDEVICERESUMESOFT devResume;
+static pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER; static pthread_t dog; static int dogOn, dogQuit, held; static double beat;
+static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec+t.tv_nsec*1e-9; }
+static void *watch(void *a) {
+    for (;;) {
+        usleep(50000); pthread_mutex_lock(&mtx); int quit = dogQuit;
+        if (!quit && !held && now()-beat > .4) { devPause(dev); held = 1; }
+        pthread_mutex_unlock(&mtx); if (quit) return a;
+    }
+}
+static void alive(void) {
+    if (!dogOn) return;
+    pthread_mutex_lock(&mtx); int was = held; if (held) { devResume(dev); held = 0; } beat = now(); pthread_mutex_unlock(&mtx);
+    static int notes; if (was && notes < 20) { say("resumed after X-Plane stopped for a menu or loading"); notes++; }
+}
+static void dogStart(void) {
+    dogQuit = held = 0; beat = now();
+    if (!p_alcIsExtensionPresent(dev, "ALC_SOFT_pause_device")) return;
+    devPause = (LPALCDEVICEPAUSESOFT)p_alcGetProcAddress(dev, "alcDevicePauseSOFT"); devResume = (LPALCDEVICERESUMESOFT)p_alcGetProcAddress(dev, "alcDeviceResumeSOFT");
+    dogOn = devPause && devResume && !pthread_create(&dog, NULL, watch, NULL);
+}
+static void dogStop(void) {
+    if (!dogOn) return;
+    pthread_mutex_lock(&mtx); dogQuit = 1; pthread_mutex_unlock(&mtx); pthread_join(dog, NULL); dogOn = 0;
+    if (held) { devResume(dev); held = 0; }
+}
 
 /* ---- sounds. Positions in metres from the Plane Maker reference point (as in the .obj files): x right, y up, z aft */
 enum { EXHAUST_L, EXHAUST_R, INTAKE, PROP, STARTER, GEAR, FLAP, TIP_L, TIP_R, TAIL, ROLL_N, ROLL_L, ROLL_R, SKID, WIND_L, WIND_R, CABIN, CABIN_WIND, NS };
@@ -201,7 +233,7 @@ static float frame(float dt, float t2, int n, void *ref) {
 }
 static float loop(float a, float b, int c, void *d) {
     if (!ready) return 1;
-    enter(); float r = frame(a, b, c, d); leave(); return r;
+    alive(); enter(); float r = frame(a, b, c, d); leave(); return r;
 }
 
 static int start(void) {
@@ -239,10 +271,10 @@ static int start(void) {
     }
     int e = p_alGetError(); leave();
     if (e) { say("OpenAL error while loading"); }
-    lastDist = lastGear = lastFlap = -1; rate = 0; ready = 1; say("ready"); return 1;
+    lastDist = lastGear = lastFlap = -1; rate = 0; ready = 1; dogStart(); say("ready"); return 1;
 }
 static void stop(void) {
-    ready = 0;
+    ready = 0; dogStop();
     if (ctx) { enter(); p_alDeleteSources(NS, src); p_alDeleteBuffers(NS, buf); if (filterf) delFilters(NS, flt); if (prev == ctx) prev = NULL; leave(); p_alcDestroyContext(ctx); ctx = NULL; }
     if (dev) { p_alcCloseDevice(dev); dev = NULL; }
     setThread = NULL; filterf = NULL;

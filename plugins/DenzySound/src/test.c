@@ -34,6 +34,6 @@ int main(int c, char **v) {
     char b[3][256]; int (*st)(char *, char *, char *) = dlsym(h, "XPluginStart"), (*en)(void) = dlsym(h, "XPluginEnable"); void (*di)(void) = dlsym(h, "XPluginDisable"), (*sp)(void) = dlsym(h, "XPluginStop");
     if (!st(b[0], b[1], b[2]) || !en()) return 2;
     if (getenv("RELOAD")) { di(); en(); }
-    for (int i = 0, n = atof(v[2])*50; i < n; i++) { cb(.02f, .02f, i, NULL); usleep(20000); }
+    for (int i = 0, n = atof(v[2])*50; i < n; i++) { cb(.02f, .02f, i, NULL); usleep(20000); if (i == n/2 && getenv("STALL")) sleep(atoi(getenv("STALL"))); }      /* STALL=2: no calls for 2 s, as in X-Plane's flight configuration screen */
     di(); sp(); return 0;
 }
