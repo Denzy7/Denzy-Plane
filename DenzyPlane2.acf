@@ -23754,7 +23754,7 @@ P acf/_rudd2_rat2 1.0
 P acf/_rudd2_rt 0.0
 P acf/_rudd2_v1 0.0
 P acf/_rudd2_v2 0.0
-P acf/_rudd_def_time 0.0
+P acf/_rudd_def_time 1.0
 P acf/_rudd_lf_trim 5.0
 P acf/_rudd_rt_trim 5.0
 P acf/_rudd_tab 0.0
