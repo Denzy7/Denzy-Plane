@@ -5,7 +5,8 @@ XB, XR, XK, XG = I2+'electrical/battery_on[0]', F2+'engines/engine_is_burning_fu
 HAND = lambda n: [show(.5, 1.5, 'denzy/ground/by_hand/'+n), hide(-1.5, -.5, 'denzy/ground/by_hand/'+n)]
 AUTO = [show(-9, 9, XB), hide(1, 9, XB), hide(1, 9, XR), hide(-1, .5, XK), hide(.5, 9999, XG)]
 CHK, TIE, PCO, PLU, TOW = (AUTO+HAND(n) for n in ('chocks', 'tiedowns', 'pitot_cover', 'inlet_plugs', 'towbar'))
-ABOARD = [hide(-9, 9, XB), show(1, 9, XB), show(1, 9, XR), show(-1, .5, XK), show(.5, 9999, XG)]+HAND('pilot')+[hide(0, 0, 'sim/graphics/view/view_is_external')]
+ABOARD = [hide(-9, 9, XB), show(1, 9, XB), show(1, 9, XR), show(-1, .5, XK), show(.5, 9999, XG)]+HAND('pilot'); FACE = ABOARD+[trans([(0, (0, -500, 0)), (1, (0, 0, 0))], 'sim/graphics/view/view_is_external'), trans([(0, (0, 0, 0)), (1, (0, 500, 0))], 'denzy/ground/walking')]
+# from the cockpit the body shows, but the head would be in the way: it goes far down, and back up when you walk around the plane (WalkAround)
 
 # ================================================================= PILOT
 def blob(name, parts, mat, vox=.010, it=6, ratio=.3, anim=(), cut=None):
@@ -25,7 +26,7 @@ def blob(name, parts, mat, vox=.010, it=6, ratio=.3, anim=(), cut=None):
     ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); bm = bmesh.new(); bm.from_mesh(ev.to_mesh()); ev.to_mesh_clear(); bpy.data.objects.remove(o)
     if cut: bmesh.ops.delete(bm, geom=[f for f in bm.faces if cut(pm(f.calc_center_median()))], context='FACES')
     return finish(name, bm, mat, 'pil', sharp=180, recalc=False, anim=list(anim))
-HEAD = ABOARD+[rot((0, 1.05, 5.80), (0, 1, 0), [(-1, 32), (0, 0), (1, -32)], I2+'controls/yoke_roll_ratio'), rot((0, 1.05, 5.80), (0, 0, 1), [(-1, 7), (0, 0), (1, -7)], I2+'controls/yoke_roll_ratio'),
+HEAD = FACE+[rot((0, 1.05, 5.80), (0, 1, 0), [(-1, 32), (0, 0), (1, -32)], I2+'controls/yoke_roll_ratio'), rot((0, 1.05, 5.80), (0, 0, 1), [(-1, 7), (0, 0), (1, -7)], I2+'controls/yoke_roll_ratio'),
     rot((0, 1.05, 5.80), (0, 1, 0), [(0, 0), (4, 0), (4.7, 34), (6.4, 38), (7.2, 0), (11, 0), (11.8, -36), (13.6, -30), (14.4, 0), (19, 0)], 'sim/time/total_running_time_sec', 19),        # looks out left and right
     rot((0, 1.20, 5.72), (1, 0, 0), [(0, 0), (8.5, 0), (9, -13), (10.4, -13), (11, 0), (23, 0)], 'sim/time/total_running_time_sec', 23)]       # and down at the panel
 def arm(sh, el, wr, piv, keys, dref):
@@ -58,7 +59,7 @@ def hand(name, wrist, palm, grip, s, anim):
 hand('p_handR', (.20, -.17, 4.64), (.085, -.23, 4.44), (0, -.25, 4.39), 1, RF)
 hand('p_handL', (-1.00, .20, 4.44), (-1.01, .215, 4.20), (-1.045, .19, 4.10), 1, LF)
 hd = (0, 1.42, 5.70)
-blob('p_neck', [('c', (0, .86, 5.84), (0, 1.22, 5.74), .165, .145)], 'skin', ratio=.3, anim=ABOARD)
+blob('p_neck', [('c', (0, .86, 5.84), (0, 1.22, 5.74), .165, .145)], 'skin', ratio=.3, anim=FACE)
 blob('p_face', [('e', hd, (.245, .30, .305)), ('e', (0, 1.27, 5.60), (.190, .17, .215)), ('e', (0, 1.175, 5.485), (.100, .065, .085)), ('c', (0, 1.42, 5.405), (0, 1.315, 5.345), .024, .040),
                 ('c', (-.030, 1.300, 5.370), (.030, 1.300, 5.370), .024, .024), ('c', (-.13, 1.475, 5.430), (.13, 1.475, 5.430), .032, .032), ('c', (-.045, 1.232, 5.405), (.045, 1.232, 5.405), .020, .020), ('c', (-.04, 1.205, 5.410), (.04, 1.205, 5.410), .020, .020)]
      +[('e', (s*.125, 1.325, 5.475), (.075, .065, .06)) for s in (-1, 1)], 'skin', vox=.0045, it=5, ratio=.16, anim=HEAD)

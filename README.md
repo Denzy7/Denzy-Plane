@@ -53,7 +53,7 @@ The plugin in `plugins/DenzyTablet` draws it. It also does the clicking on chock
 # Looks
 
 - Liveries: Sunburst, Kenya and Bare Metal, next to the standard paint. Pick one under Customize in the aircraft menu
-- A pilot sits in the seat in outside views, looks around and moves the stick and throttle with you. You don't see the pilot from inside
+- A pilot sits in the seat, looks around and moves the stick and throttle with you. From inside you see the body and the hands, not the head
 - Parked with the battery and engine off and the parking brake on, the pilot is gone and the chocks, tie-downs, tow bar, pitot cover and inlet plugs are out. Switch BATT on or release the brake and they go away, or choose yourself on the tablet
 - Or click on them from outside to take them away, in an outside view or on foot with the WalkAround plugin
 
