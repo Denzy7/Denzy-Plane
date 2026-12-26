@@ -4,11 +4,11 @@ Fun little plane for XP11+
 
 # Installing
 
-Unzip `DenzyPlane2-....zip` into X-Plane's `Aircraft` folder. It has the plugins for Linux, Windows and Mac.
+Unzip `DenzyPlane2-....zip` into X-Plane's `Aircraft` folder. It has the plugins for Linux and Windows.
 Get it from Releases, or the newest build from Actions > a build > Artifacts (needs a GitHub login).
 A copy of this repo flies too, but build the plugins first (see Building the plugins), or there is no tablet and almost no sound.
 
-On a Mac the plugins are not signed, so macOS may block them. In Terminal, in the plane's folder: `xattr -dr com.apple.quarantine .`
+On a Mac there is no tablet and almost no sound, unless you build the plugins yourself (see Building the plugins). The code is written for it, but nobody has tried it yet.
 
 # Flying
 
@@ -93,7 +93,7 @@ They go straight to where X-Plane loads them, so a copy of this repo in the `Air
 and the internet the first time, for the X-Plane SDK and OpenAL headers. On Windows use MinGW-w64 and add `-G "MinGW Makefiles"` to the first line.
 `ctest --test-dir build` tries the tablet without X-Plane. `tools/package.sh` packs the plane into a zip.
 
-GitHub does all of this for Linux, Windows and Mac on every push to main. To make a release: `git tag v1.0 && git push origin v1.0`
+GitHub does all of this for Linux and Windows on every push to main. To make a release: `git tag v1.0 && git push origin v1.0`
 
 # Issues
 

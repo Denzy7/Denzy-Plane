@@ -1,4 +1,4 @@
-# Builds the plugins for Linux, Windows and Mac and packs the plane.
+# Builds the plugins for Linux and Windows and packs the plane.
 # Every push: the zip is under Actions > the run > Artifacts. A tag like v1.0 also makes a release with the zip.
 name: build
 on:
@@ -17,7 +17,7 @@ jobs:
         include:
           - {os: ubuntu-22.04, name: lin}      # an older Linux, so the plugins also load on older ones
           - {os: windows-latest, name: win, args: '-G "MinGW Makefiles"'}
-          - {os: macos-latest, name: mac}
+          # Mac: the code and CMakeLists.txt are ready for it but never tried. Add {os: macos-latest, name: mac} here and mac to NEED below
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -49,7 +49,7 @@ jobs:
           pattern: plugins-*
           path: plugins
           merge-multiple: true
-      - run: ALL=1 sh tools/package.sh "$VERSION"
+      - run: NEED="lin win" sh tools/package.sh "$VERSION"
       - uses: actions/upload-artifact@v7
         with:
           path: build/DenzyPlane2-*.zip
