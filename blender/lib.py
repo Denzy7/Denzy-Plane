@@ -242,7 +242,7 @@ def export(path, objs, tex=None, lit=None, header=(), base_light=None, uvs=None,
                 p = [c*FT for c in a[1]]; q = [-c for c in p]
                 body.append('ANIM_trans %s %s 0 0 none' % (fm(p), fm(p)))
                 body.append('ANIM_rotate_begin %s %s' % (fm(a[2]), a[4]))
-                body += ['ANIM_rotate_key %g %g' % tuple(0 if abs(q) < 1e-4 else q for q in k) for k in a[3]]+(['ANIM_keyframe_loop %g' % a[5]] if len(a) > 5 else [])+['ANIM_rotate_end']
+                body += ['ANIM_rotate_key %g %g' % tuple(0 if abs(q) < 1e-4 else q for q in k) for k in a[3]]+(['ANIM_keyframe_loop %.8g' % a[5]] if len(a) > 5 else [])+['ANIM_rotate_end']
                 body.append('ANIM_trans %s %s 0 0 none' % (fm(q), fm(q)))
             elif a[0] == 'trans':
                 body.append('ANIM_trans_begin '+a[2])

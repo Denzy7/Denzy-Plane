@@ -518,8 +518,8 @@ def asi_face(d, px):
     d.text((px, px*1.28), 'KNOTS', WHT, font=font(26), anchor='mm')
 def alt_face(d, px):
     for k in range(50): d.line((P(px, k*7.2, .84 if k % 5 == 0 else .91), P(px, k*7.2, .97)), WHT, 6 if k % 5 == 0 else 3)
-    for k in range(10): d.text(P(px, k*36, .68), str(k), WHT, font=font(62), anchor='mm')
-    d.text((px, px*.66), 'ALT', WHT, font=font(32), anchor='mm'); d.text((px, px*1.33), 'FEET', WHT, font=font(28), anchor='mm')
+    for k in range(10): d.text(P(px, k*36, .74), str(k), WHT, font=font(48), anchor='mm')
+    d.text((px*1.40, px*1.25), 'IN', WHT, font=font(20), anchor='mm'); d.text((px*1.325, px*1.49), 'HPA', WHT, font=font(17), anchor='mm')
 GR = .102; YS = -.125; F = ZP+.012
 def gauge_ring(nm, x):
     lathe('ring_'+nm, (x, YS, ZP), (0, 0, 1), [(0, GR+.018), (.05, GR+.018), (.058, GR+.010), (.058, GR+.002), (.012, GR-.002)], 'bezel', 'int', n=40, caps=False)
@@ -532,10 +532,30 @@ gauge_ring('asi', xs[0]); radial_uv('f_asi', (xs[0], YS, F), GR, face(asi_face),
 needle('n_asi', xs[0], .082, .0045, [(0, 0), (40, asi(40)), (220, asi(220))], I2+'gauges/indicators/airspeed_kts_pilot', .012)
 gauge_ring('alt', xs[2]); radial_uv('f_alt', (xs[2], YS, F), GR, face(alt_face), 'int')
 ALT = I2+'gauges/indicators/altitude_ft_pilot'
-needle('n_alt3', xs[2], .035, .006, [(0, 0), (50000, 180)], ALT, .008)
-needle('n_alt2', xs[2], .055, .007, [(0, 0), (50000, 1800)], ALT, .014)
-needle('n_alt1', xs[2], .086, .004, [(0, 0), (50000, 18000)], ALT, .020)
-for x in (xs[0], xs[2]): lathe('hub%g' % x, (x, YS, F), (0, 0, 1), [(0, .012), (.026, .011), (.028, 0)], 'black', 'int', n=16)
+poly('n_alt1', [(xs[2]+a, YS+b, F+.006) for a, b in ((-.0065, .062), (.0065, .062), (0, .094))], [(0, 1, 2)], 'orange', 'int', recalc=False, anim=[rot((xs[2], YS, F), (0, 0, -1), [(0, 0), (50000, 18000)], ALT)])      # on the rim, clear of the numbers
+# number drums behind the face: each is a ten-sided roller and only its front side comes through
+def digit(t, hi):
+    im = Image.new('RGBA', (30, 44), (30, 31, 34, 255)); ImageDraw.Draw(im).text((15, 23), t, WHT, font=font(38), anchor='mm'); return alloc(im, im, key=('drum', t))
+def drum(nm, x, y, h, keys, loop, d):
+    a = h/2/math.tan(rad(18)); R_ = h/2/math.sin(rad(18)); w = h*.66; c = (x, y, F+.0016-a); bm = bmesh.new(); lay = bm.loops.layers.uv.new('UV')
+    for k in range(10):
+        uv = digit(str(k), 0); q = []
+        for s, e in ((-1, -18), (1, -18), (1, 18), (-1, 18)): b = rad(36*k+e); q.append(bm.verts.new(B((x+s*w/2, y+R_*math.sin(b), c[2]+R_*math.cos(b)))))
+        for l, t in zip(bm.faces.new(q).loops, ((uv[0], uv[1]), (uv[2], uv[1]), (uv[2], uv[3]), (uv[0], uv[3]))): l[lay].uv = t
+    finish(nm, bm, 'white', 'int', sharp=10, recalc=False, decal=True, anim=[rot(c, (1, 0, 0), [(v, 36*n) for v, n in keys], d, loop)])
+def carry(unit, a, b):      # shows its digit and rolls on while the one to the right goes from a to b, as a part of unit
+    return [(0, 0)]+[(unit*(n+q), n+(q == b)) for n in range(10) for q in (a, b)]+([(10*unit, 10)] if b < 1 else [])
+AX, AY = xs[2], YS+.034
+drum('dr_a0', AX+.0165, AY, .021, [(0, 0), (100, 10)], 100, ALT)
+for k, u in enumerate((100, 1000, 10000)): drum('dr_a%d' % (k+1), AX+.0020-.0145*k, AY, .021, carry(u, 1-10/u, 1), 10*u, ALT)
+uv = digit('0', 0); quad('dr_a', (AX+.0310, AY, F+.0016), *AFT, .021*.66, .021, uv, 'int')
+QN = I2+'gauges/actuators/barometer_setting_in_hg_pilot'; HP = 1/33.8638867
+for k, (u, x) in enumerate(((.01, .0215), (.1, .0075), (1, -.0110), (10, -.0250))):        # 29.92
+    drum('dr_q%d' % k, AX+x, YS-.0255, .020, [(0, 0), (.1, 10)] if not k else carry(u, 1-.01/u, 1), 10*u, QN)
+quad('dr_dot', (AX-.0018, YS-.0325, F+.0016), *AFT, .0035, .0035, alloc(Image.new('RGBA', (6, 6), WHT), Image.new('RGBA', (6, 6), WHT), key='dot'), 'int')
+for k, u in enumerate((1, 10, 100, 1000)):                                                  # 1013, whole numbers only
+    drum('dr_h%d' % k, AX+.0165-.0125*k, YS-.0500, .018, [(v*HP, n) for v, n in carry(u, 1-.6/u, 1-.4/u)], 10*u*HP, QN)
+for x in (xs[0],): lathe('hub%g' % x, (x, YS, F), (0, 0, 1), [(0, .012), (.026, .011), (.028, 0)], 'black', 'int', n=16)
 knob('baro_s', xs[2]-.10, YS-.105, ZP, .016, .06, manip=cmdk('rotate_small', 'sim/instruments/barometer_up', 'sim/instruments/barometer_down', 'Altimeter setting'))
 gauge_ring('ai', 0)
 def ball_tex():

@@ -30,7 +30,7 @@ The takeoff, cruise, approach and stall numbers were measured in X-Plane 11 with
 # Cockpit
 
 - G1000 PFD + MFD. All bezel knobs, keys and softkeys work, including the autopilot keys (left side of either screen)
-- Standby airspeed, horizon and altimeter, compass, warning lights
+- Standby airspeed, horizon and altimeter (shows the height and the pressure setting in inches and hPa), compass, warning lights
 - Panel: ignition key, battery / alternator / avionics / fuel pump / pitot heat, lights, gear, dimmers
 - Left side: throttle, prop, mixture, flaps, pitch trim wheel, canopy handle
 - Right side: fuel selector and cut off, parking brake, radio volume (the breakers are just for looks)
