@@ -21091,7 +21091,7 @@ P acf/_ailn2_v1 0.0
 P acf/_ailn2_v2 0.0
 P acf/_ailn_def_time 0.0
 P acf/_ailn_dn_trim 5.0
-P acf/_ailn_tab 0.031000000
+P acf/_ailn_tab 0.0
 P acf/_ailn_trim_time 20.0
 P acf/_ailn_up_trim 5.0
 P acf/_airbus_FBW 0
