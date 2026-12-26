@@ -179,8 +179,9 @@ static void attitude(float pitch, float roll, float head, float m[3][3]) {
         m[0][i] = x1*ch-z2*sh; m[1][i] = y2; m[2][i] = x1*sh+z2*ch;
     }
 }
+static float ear;                /* 1: the pilot's ears are under the headset. It takes away most of the noise and nearly all its treble, less of the clicks close by */
 static void set(int i, float gain, float hf, float pitch) {
-    gain *= userVol[kind(i)]; if (!(gain > 0)) gain = 0;
+    int k_ = kind(i) == V_CLICKS; gain *= userVol[kind(i)]*mixf(1, k_ ? .6f : .32f, ear); hf *= mixf(1, k_ ? .5f : .22f, ear); if (!(gain > 0)) gain = 0;
     if (filterf) { filterf(flt[i], AL_LOWPASS_GAINHF, clampf(hf, .01f, 1)); p_alSourcei(src[i], AL_DIRECT_FILTER, flt[i]); }
     else gain *= mixf(.5f, 1, hf);
     p_alSourcef(src[i], AL_GAIN, clampf(gain, 0, 1)); p_alSourcef(src[i], AL_PITCH, clampf(pitch, .2f, 3));
@@ -195,7 +196,7 @@ static const Ctl W[] = {
     {C2 "switches/navigation_lights_on", SWITCH_A, .635f, -.115f, 3.3f, 1, 0}, {C2 "switches/strobe_lights_on", SWITCH_A, .705f, -.115f, 3.3f, 1, 0}, {C2 "switches/taxi_light_on", SWITCH_A, .775f, -.115f, 3.3f, 1, 0},
     {C2 "switches/landing_lights_on", SWITCH_A, .845f, -.115f, 3.3f, 1, 0}, {C2 "engine/actuators/ignition_key", SWITCH_A, -.915f, -.115f, 3.3f, 1, 0}, {C2 "controls/gear_handle_down", LEVER_A, .465f, -.13f, 3.4f, 1, 0},
     {C2 "controls/flap_ratio", LEVER_A, -.955f, .10f, 4.78f, 2, 0}, {C2 "fuel/fuel_tank_selector", LEVER_A, .955f, -.07f, 3.98f, 1, 0}, {C2 "controls/parking_brake_ratio", LEVER_A, .955f, -.07f, 4.5f, 1, 0},
-    {C2 "autopilot/altitude_dial_ft", DETENT_A, -.93f, .06f, 3.35f, .01f, 0}, {"denzy/cabin/shade", BUTTON_A, 0, 1.85f, 4.4f, 1, 0}, {"denzy/tablet/taps", BUTTON_A, .36f, -.17f, 3.83f, 1, .5f},
+    {C2 "autopilot/altitude_dial_ft", DETENT_A, -.93f, .06f, 3.35f, .01f, 0}, {"denzy/cabin/headset", BUTTON_A, .95f, .30f, 4.7f, 1, 0}, {"denzy/cabin/shade", BUTTON_A, 0, 1.85f, 4.4f, 1, 0}, {"denzy/tablet/taps", BUTTON_A, .36f, -.17f, 3.83f, 1, .5f},
     {C2 "switches/instrument_brightness_ratio", DETENT_A, -.62f, -.232f, 3.3f, 20, .5f}, {C2 "switches/instrument_brightness_ratio[1]", DETENT_A, -.53f, -.232f, 3.3f, 20, .5f}, {C2 "switches/panel_brightness_ratio[1]", DETENT_A, -.44f, -.232f, 3.3f, 20, .5f},
     {"sim/operation/sound/radio_volume_ratio", DETENT_A, .955f, -.10f, 4.8f, 20, .5f}};
 /* and these have only a command, which is passed on untouched */
@@ -252,6 +253,8 @@ static float frame(float dt, float t2, int n, void *ref) {
     float open = clampf(get(r_can, 0), 0, 1); open = sqrtf(open);     /* a gap already lets a lot in */
     float hear = mixf(1, mixf(.09f, 1, open), in), bright = mixf(1, mixf(.10f, 1, open), in);        /* loudness / treble of outside sounds */
     float shut = in*(1-open);
+    static XPLMDataRef hs; if (!hs) hs = XPLMFindDataRef("denzy/cabin/headset");         /* from DenzyTablet */
+    ear += ((get(hs, 0) > 0 ? in : 0)-ear)*clampf(dt*6, 0, 1);
 
     /* doppler from the distance change; view jumps are ignored */
     if (lastDist >= 0) { float r = (dist-lastDist)/dt; if (fabsf(r) > 250) r = 0; rate += (r-rate)*clampf(dt*8, 0, 1); }

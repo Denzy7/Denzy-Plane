@@ -29,6 +29,7 @@ def blob(name, parts, mat, vox=.010, it=6, ratio=.3, anim=(), cut=None, layer='p
 HEAD = FACE+[rot((0, 1.05, 5.80), (0, 1, 0), [(-1, 32), (0, 0), (1, -32)], I2+'controls/yoke_roll_ratio'), rot((0, 1.05, 5.80), (0, 0, 1), [(-1, 7), (0, 0), (1, -7)], I2+'controls/yoke_roll_ratio'),
     rot((0, 1.05, 5.80), (0, 1, 0), [(0, 0), (4, 0), (4.7, 34), (6.4, 38), (7.2, 0), (11, 0), (11.8, -36), (13.6, -30), (14.4, 0), (19, 0)], 'sim/time/total_running_time_sec', 19),        # looks out left and right
     rot((0, 1.20, 5.72), (1, 0, 0), [(0, 0), (8.5, 0), (9, -13), (10.4, -13), (11, 0), (23, 0)], 'sim/time/total_running_time_sec', 23)]       # and down at the panel
+WORN = HEAD+[hide(0, 0, 'denzy/cabin/headset')]
 def arm(sh, el, wr, piv, keys, dref):
     """shoulder and elbow angles (about x) that keep the wrist on a lever turning about piv; keys: (value, lever degrees)"""
     v = lambda p: Vector((p[1], p[2])); S, E, W, P = map(v, (sh, el, wr, piv)); a, b = (E-S).length, (W-E).length
@@ -82,10 +83,11 @@ for k in range(9):
 grid('p_brim', [*rows, *[[(x, y-.012, z) for x, y, z in r] for r in rows[::-1]]], 'cover', 'pil', sharp=60, anim=HEAD, outward=lambda c: (0, 1.5, 5.3))
 for s in (-1, 1):
     blob('p_lens%d' % s, [('e', (s*.098, 1.405, 5.405), (.082, .062, .024))], 'shades', vox=.0045, it=3, ratio=.35, anim=HEAD); cyl('p_templ%d' % s, (s*.168, 1.420, 5.420), (s*.250, 1.420, 5.62), .009, 'black', 'pil', n=6, anim=HEAD)
-    lathe('p_cup%d' % s, (s*.225, 1.385, 5.70), (s, 0, 0), [(0, .10), (.02, .125), (.055, .125), (.085, .105), (.10, .06), (.104, 0)], 'headset', 'pil', n=24, anim=HEAD, sharp=50)
+    lathe('p_cup%d' % s, (s*.225, 1.385, 5.70), (s, 0, 0), [(0, .10), (.02, .125), (.055, .125), (.085, .105), (.10, .06), (.104, 0)], 'headset', 'pil', n=24, anim=WORN, sharp=50)
+    blob('p_ear%d' % s, [('e', (s*.245, 1.40, 5.69), (.030, .070, .045))], 'skin', vox=.003, it=2, ratio=.4, anim=HEAD)
 cyl('p_bridge', (-.03, 1.425, 5.392), (.03, 1.425, 5.392), .010, 'black', 'pil', n=6, anim=HEAD)
-tube('p_band', [(.300*math.cos(a), 1.40+.385*math.sin(a), 5.70) for a in np.linspace(0, math.pi, 21)], .020, 'headset', 'pil', n=8, anim=HEAD)
-tube('p_mic', [(-.31, 1.31, 5.66), (-.27, 1.22, 5.48), (-.16, 1.195, 5.375), (-.05, 1.200, 5.345)], .009, 'black', 'pil', n=6, anim=HEAD); lathe('p_micb', (-.06, 1.200, 5.345), (1, 0, 0), [(0, .004), (.012, .024), (.05, .024), (.062, .004)], 'black', 'pil', n=12, anim=HEAD)
+tube('p_band', [(.300*math.cos(a), 1.40+.385*math.sin(a), 5.70) for a in np.linspace(0, math.pi, 21)], .020, 'headset', 'pil', n=8, anim=WORN)
+tube('p_mic', [(-.31, 1.31, 5.66), (-.27, 1.22, 5.48), (-.16, 1.195, 5.375), (-.05, 1.200, 5.345)], .009, 'black', 'pil', n=6, anim=WORN); lathe('p_micb', (-.06, 1.200, 5.345), (1, 0, 0), [(0, .004), (.012, .024), (.05, .024), (.062, .004)], 'black', 'pil', n=12, anim=WORN)
 # collar, buttons and shoulder boards make it a shirt
 for s in (-1, 1): strip('p_collar%d' % s, [(s*.035, .800, 5.565), (s*.12, .905, 5.600), (s*.185, .965, 5.72), (s*.17, .985, 5.86), (0, .985, 5.985)], .12, .014, (s*.45, 1, -.15), 'shirt2', 'pil', sharp=60, anim=ABOARD)
 # belts lie on the shirt

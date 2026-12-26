@@ -35,18 +35,19 @@ for s in (-1, 1):
 # ================================================================= HEADSET on a hook, right wall
 hx_, hy_, hz_ = .985, .47, 4.70
 wx = body(hz_, 22, INS)[0]; wy = body(hz_, 22, INS)[1]
-lathe('hook_plate', (wx-.002, wy+.01, hz_), (-1, 0, 0), [(0, .034), (.010, .034), (.014, .026)], 'metal', 'int', n=20)
-tube('hook', [(wx, wy+.01, hz_), (hx_, hy_-.035, hz_), (hx_-.055, hy_-.038, hz_), (hx_-.075, hy_-.010, hz_)], .009, 'metal', 'int', n=10)
+DH = 'denzy/cabin/headset'; HS = [hide(1, 1, DH)]; m = cmdb('denzy/cabin/wear_headset', 'Headset on / back on its hook')         # the pilot wears it when this is 1
+lathe('hook_plate', (wx-.002, wy+.01, hz_), (-1, 0, 0), [(0, .085), (.008, .085), (.014, .076), (.015, 0)], 'metal', 'int', n=32, sharp=40, manip=m)         # wide enough to click when the hook is empty
+tube('hook', [(wx, wy+.01, hz_), (hx_, hy_-.035, hz_), (hx_-.055, hy_-.038, hz_), (hx_-.075, hy_-.010, hz_)], .012, 'metal', 'int', n=12, manip=m); lathe('hook_end', (hx_-.075, hy_-.030, hz_), (0, 1, 0), [(0, 0), (.006, .016), (.020, .022), (.034, .016), (.040, 0)], 'knob', 'int', n=16, manip=m)
 sw = lambda a: (hx_, hy_-.225+.215*math.sin(a), hz_+.185*math.cos(a))
-tube('hs_band', [sw(a) for a in np.linspace(-.10, math.pi+.10, 25)], .013, 'headset', 'int', n=10)
-strip('hs_pad', [sw(a) for a in np.linspace(math.pi/2-.55, math.pi/2+.55, 11)], .070, .034, (1, 0, 0), 'black', 'int', sharp=60)
+tube('hs_band', [sw(a) for a in np.linspace(-.10, math.pi+.10, 25)], .013, 'headset', 'int', n=10, anim=HS, manip=m)
+strip('hs_pad', [sw(a) for a in np.linspace(math.pi/2-.55, math.pi/2+.55, 11)], .070, .034, (1, 0, 0), 'black', 'int', sharp=60, anim=HS, manip=m)
 for s in (-1, 1):
     c = (hx_, hy_-.275, hz_+s*.150)
-    lathe('hs_cup%d' % s, c, (0, 0, s), [(-.030, .050), (-.028, .074), (-.004, .078), (0, .066)], 'black', 'int', n=28, sharp=50)          # soft seal, inside
-    lathe('hs_shell%d' % s, c, (0, 0, s), [(0, .070), (.020, .072), (.042, .058), (.054, .030), (.056, 0)], 'headset', 'int', n=28, sharp=60)
-tube('hs_mic', [(hx_-.02, hy_-.31, hz_+.200), (hx_-.05, hy_-.38, hz_+.16), (hx_-.055, hy_-.42, hz_+.06), (hx_-.05, hy_-.42, hz_-.01)], .006, 'black', 'int', n=8)
-blob('hs_foam', [('e', (hx_-.05, hy_-.42, hz_-.03), (.020, .020, .032))], 'black', vox=.0012, ratio=.4, layer='int')
-tube('hs_cord', [(hx_, hy_-.35, hz_-.17), (hx_+.01, hy_-.44, hz_-.19), (hx_+.02, hy_-.52, hz_-.27), (hx_+.02, YCN+.012, hz_-.36), (hx_+.01, YCN+.010, hz_-.50), (hx_+.03, YCN+.012, hz_-.60)], .007, 'black', 'int', n=8)
+    lathe('hs_cup%d' % s, c, (0, 0, s), [(-.030, .050), (-.028, .074), (-.004, .078), (0, .066)], 'black', 'int', n=28, sharp=50, anim=HS, manip=m)          # soft seal, inside
+    lathe('hs_shell%d' % s, c, (0, 0, s), [(0, .070), (.020, .072), (.042, .058), (.054, .030), (.056, 0)], 'headset', 'int', n=28, sharp=60, anim=HS, manip=m)
+tube('hs_mic', [(hx_-.02, hy_-.31, hz_+.200), (hx_-.05, hy_-.38, hz_+.16), (hx_-.055, hy_-.42, hz_+.06), (hx_-.05, hy_-.42, hz_-.01)], .006, 'black', 'int', n=8, anim=HS, manip=m)
+blob('hs_foam', [('e', (hx_-.05, hy_-.42, hz_-.03), (.020, .020, .032))], 'black', vox=.0012, ratio=.4, layer='int', anim=HS, manip=m)
+tube('hs_cord', [(hx_, hy_-.35, hz_-.17), (hx_+.01, hy_-.44, hz_-.19), (hx_+.02, hy_-.52, hz_-.27), (hx_+.02, YCN+.012, hz_-.36), (hx_+.01, YCN+.010, hz_-.50), (hx_+.03, YCN+.012, hz_-.60)], .007, 'black', 'int', n=8, anim=HS, manip=m)
 
 # ================================================================= DANCER
 DB, U_ = (.47, dash_y(.47, 3.02)-.004, 3.02), .37; HL, HH = 'denzy/cabin/hula_lean', 'denzy/cabin/hula_hips'; m = cmdb('denzy/cabin/hula', 'Tap the dancer')

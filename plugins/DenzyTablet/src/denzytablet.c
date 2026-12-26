@@ -219,6 +219,7 @@ static int done(Item *i) { return i->tick || sensed(i); }
 static int left(List *l) { int n = 0; for (int k = 0; k < l->n; k++) n += !done(&l->it[k]); return n; }
 
 /* ------------------------------------------------------------------ pages */
+static int headset;                                    /* worn: 1, on its hook: 0 */
 static int shade;                                      /* sun visor down */
 enum { CHECK, PLANE, OUTSIDE, DATA, AVITAB, SETTINGS, NPAGE };
 static int page = CHECK, tapx = -1, tapy = -1, held, away; static float pos, bright = .8f, msgt; static char msg[80];
@@ -367,6 +368,7 @@ static void p_settings(void) {
         static const struct { int r; const char *n; } D[3] = {{DIM0, "Panel light"}, {DIM1, "Avionics"}, {FLOOD, "Flood light"}};
         for (int i = 0; i < 3; i++) if ((v = slider(46+i*60, D[i].n, V(D[i].r), 1)) >= 0) SET(D[i].r, v);
         if (onoff(226, "Sun visor", "Or click on it, over the windshield", shade, 1)) shade = !shade;
+        if (onoff(298, "Headset", "Quieter in the cabin. Or click on it, on the right wall", headset, 1)) headset = !headset;
     } else {
         if ((v = slider(46, "Brightness", bright, 1)) >= 0) bright = v < .15f ? .15f : v;
         if (tile(SX, 112, 230, 60, "Take it off its arm", NULL, 1, LINE)) { away = 1; held = 0; }
@@ -497,7 +499,7 @@ static void s_out(void *p, int v) { put((int)(intptr_t)p, v > 0); }
 static float g_flt(void *p) { return *(float *)p; }
 static float g_light(void *p) { (void)p; return bright; }
 static void s_bright(void *p, float v) { (void)p; bright = v < .15f ? .15f : v > 1 ? 1 : v; }
-static char prefs[1100]; static float kept;             /* the brightness is remembered */
+static char prefs[1100]; static float kept; static int kept_hs;             /* brightness and headset are remembered */
 static void s_page(void *p, int v) { (void)p; if (v >= 0 && v < NPAGE) { page = v; refresh(); } }
 static void s_bool(void *p, int v) { *(int *)p = v > 0; }
 static XPLMDataRef dr[32]; static int ndr;
@@ -509,8 +511,9 @@ static int onhold(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (voi
 static int onaway(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) { away = !away; held = 0; } return 1; }
 static int onnext(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) tick_next(); return 1; }
 static int onhula(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) { leanv += lean > 0 ? -7 : 7; hipsv += 14; } return 1; }
-#define NK 4
-static struct { const char *n, *d; XPLMCommandCallback_f f; XPLMCommandRef r; } K[NK] = {{"denzy/tablet/hold", "Tablet: hold it up / put it back", onhold, 0}, {"denzy/tablet/remove", "Tablet: take it out / put it in", onaway, 0}, {"denzy/tablet/check_next", "Tablet: tick the next checklist item", onnext, 0}, {"denzy/cabin/hula", "Tap the dancer", onhula, 0}};
+static int onheadset(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) headset = !headset; return 1; }
+#define NK 5
+static struct { const char *n, *d; XPLMCommandCallback_f f; XPLMCommandRef r; } K[NK] = {{"denzy/tablet/hold", "Tablet: hold it up / put it back", onhold, 0}, {"denzy/tablet/remove", "Tablet: take it out / put it in", onaway, 0}, {"denzy/tablet/check_next", "Tablet: tick the next checklist item", onnext, 0}, {"denzy/cabin/hula", "Tap the dancer", onhula, 0}, {"denzy/cabin/wear_headset", "Headset on / back on its hook", onheadset, 0}};
 static void onmenu(void *m, void *i) { (void)m; XPLMCommandOnce(K[(intptr_t)i].r); }
 
 PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
@@ -519,12 +522,12 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     /* reloading the plane can start this again with the old memory: begin from nothing */
     win = NULL; caught = ndr = tex = held = away = sent = cur = page = 0; pos = msgt = 0; avclick = NULL; menu = NULL; seen = 0; point = -1; memset(hand, 0, sizeof hand); memset(shown, 0, sizeof shown); for (int i = 0; i < NREF; i++) R[i].r = NULL;
     for (int i = 0; i < 5; i++) TOY[i].r = NULL;
-    taps = stab = 0; for (int i = 0; i < NZ; i++) Z[i].r = NULL;
+    taps = stab = headset = 0; for (int i = 0; i < NZ; i++) Z[i].r = NULL;
     shade = 0; shadepos = lean = leanv = hips = hipsv = dance = gwas = 0;
     char p[1024]; XPLMGetPluginInfo(XPLMGetMyID(), NULL, p, NULL, NULL);          /* <plane>/plugins/DenzyTablet/64/lin.xpl, with \ on Windows */
     for (char *q = p; *q; q++) if (*q == '\\') *q = '/';
     for (int i = 0; i < 4; i++) { char *q = strrchr(p, '/'); if (q) *q = 0; if (i == 1) snprintf(prefs, sizeof prefs, "%s/tablet_prefs.txt", p); }
-    FILE *f = fopen(prefs, "r"); float v; if (f) { if (fscanf(f, "brightness %f", &v) == 1) s_bright(0, v); fclose(f); } kept = bright;
+    FILE *f = fopen(prefs, "r"); float v; char w[32]; if (f) { while (fscanf(f, "%31s %f", w, &v) == 2) { if (!strcmp(w, "brightness")) s_bright(0, v); if (!strcmp(w, "headset")) headset = v > 0; } fclose(f); } kept = bright; kept_hs = headset;
     strncat(p, "/checklists.txt", sizeof p-strlen(p)-1); load_lists(p);
     static char nm[2*NOUT][64];
     for (int i = 0; i < NOUT; i++) {
@@ -534,7 +537,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     static int one = 1;
     own("denzy/tablet/working", g_int, 0, 0, 0, &one); own("denzy/ground/walking", g_int, 0, 0, 0, &walk); own("denzy/tablet/away", g_int, s_bool, 0, 0, &away); own("denzy/tablet/page", g_int, s_page, 0, 0, &page);
     own("denzy/tablet/held", 0, 0, g_flt, 0, &pos); own("denzy/tablet/brightness", 0, 0, g_light, s_bright, 0);
-    own("denzy/tablet/taps", g_int, 0, 0, 0, &taps); own("denzy/cabin/shade", g_int, s_bool, 0, 0, &shade); own("denzy/cabin/shade_pos", 0, 0, g_flt, 0, &shadepos); own("denzy/cabin/hula_lean", 0, 0, g_flt, 0, &lean); own("denzy/cabin/hula_hips", 0, 0, g_flt, 0, &hips);
+    own("denzy/tablet/taps", g_int, 0, 0, 0, &taps); own("denzy/cabin/headset", g_int, s_bool, 0, 0, &headset); own("denzy/cabin/shade", g_int, s_bool, 0, 0, &shade); own("denzy/cabin/shade_pos", 0, 0, g_flt, 0, &shadepos); own("denzy/cabin/hula_lean", 0, 0, g_flt, 0, &lean); own("denzy/cabin/hula_hips", 0, 0, g_flt, 0, &hips);
     int it = XPLMAppendMenuItem(XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), "Tablet", NULL, 0);
     menu = XPLMCreateMenu("Tablet", XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), it, onmenu, NULL);
     for (long i = 0; i < NK; i++) { K[i].r = XPLMCreateCommand(K[i].n, K[i].d); XPLMRegisterCommandHandler(K[i].r, K[i].f, 1, NULL); if (i < 3) XPLMAppendMenuItem(menu, K[i].d+8, (void *)(intptr_t)i, 0); }
@@ -543,7 +546,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
 PLUGIN_API int XPluginEnable(void) { refresh(); XPLMRegisterDrawCallback(onpanel, xplm_Phase_Gauges, 0, NULL); XPLMRegisterFlightLoopCallback(loop, 1, NULL); return 1; }
 PLUGIN_API void XPluginDisable(void) {
     aviclick(0); if (avitab()) SET(AVEN, 0);
-    if (bright != kept) { FILE *f = fopen(prefs, "w"); if (f) { fprintf(f, "brightness %.2f\n", bright); fclose(f); kept = bright; } }
+    if (bright != kept || headset != kept_hs) { FILE *f = fopen(prefs, "w"); if (f) { fprintf(f, "brightness %.2f\nheadset %d\n", bright, headset); fclose(f); kept = bright; kept_hs = headset; } }
     if (win) { XPLMDestroyWindow(win); win = NULL; }
     XPLMUnregisterDrawCallback(onpanel, xplm_Phase_Gauges, 0, NULL); XPLMUnregisterFlightLoopCallback(loop, NULL);
 }

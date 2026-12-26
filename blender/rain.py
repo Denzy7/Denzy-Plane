@@ -36,7 +36,7 @@ GW = max(around(z) for z in stations(Zf, Zaft, 30))*1.01
 rainglass('front', Zf+.002, Zbow-.03, 26, 28, 0); rainglass('hatch', Zbow+.03, Zaft-.03, 20, 28, 1)
 
 low = min(canopy(z, 0)[1] for z in stations(Zf, Zaft, 30))*FT-.03; M = []
-still_ = ('canopy_open_ratio', 'denzy/cabin/shade', 'denzy/cabin/hula', 'denzy/tablet/')
+still_ = ('canopy_open_ratio', 'denzy/cabin/shade', 'denzy/cabin/hula', 'denzy/tablet/', 'denzy/cabin/headset')
 for o in by('int', 'ckp', 'pil')+[o for o in by('ext') if o.name.split('.')[0] in ('bow_fixed', 'bow_moving', 'aft_moving') or o.name.startswith(('sill', 'wsil'))]:
     x = json.loads(o['x'])
     if x['decal'] or any(not str(a).count('canopy_open_ratio') and not any(s in str(a) for s in still_) for a in x['anim']): continue
