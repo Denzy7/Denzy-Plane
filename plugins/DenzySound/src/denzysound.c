@@ -114,7 +114,16 @@ static const Def D[NS] = {
     [SWITCH_A]   = {"switch.wav",     {0}, 1.f, 0}, [SWITCH_B] = {"switch.wav", {0}, 1.f, 0}, [LEVER_A]  = {"lever.wav",  {0}, 1.f, 0}, [LEVER_B]  = {"lever.wav",  {0}, 1.f, 0},
     [BUTTON_A]   = {"button.wav",     {0}, 1.f, 0}, [BUTTON_B] = {"button.wav", {0}, 1.f, 0}, [DETENT_A] = {"detent.wav", {0}, 1.f, 0}, [DETENT_B] = {"detent.wav", {0}, 1.f, 0},
 };
-static ALuint buf[NS], src[NS], flt[NS]; static int ready; static float userVol = 1;
+static ALuint buf[NS], src[NS], flt[NS]; static int ready; 
+/* loudness by kind, 1 is normal. On the tablet under Settings, also as denzy/sound/..., and remembered in volume.txt in this order */
+enum { ALL, V_ENGINE, V_WIND, V_RAIN, V_WHEELS, V_CLICKS, NV }; static const char *VN[NV] = {"all", "engine", "wind", "rain", "wheels", "clicks"};
+static float userVol[NV] = {1, 1, 1, 1, 1, 1}; static char volfile[1400]; static XPLMDataRef vr[NV];
+static int kind(int i) { return i <= STARTER || i == CABIN ? V_ENGINE : (i >= TIP_L && i <= TAIL) || i == WIND_L || i == WIND_R || i == CABIN_WIND ? V_WIND : i == RAIN || i == RAIN_OUT ? V_RAIN : i >= LATCH_OPEN ? V_CLICKS : V_WHEELS; }
+static float g_vol(void *p) { return *(float *)p; }
+static void s_vol(void *p, float v) {
+    v = v > 0 ? v < 3 ? v : 3 : 0; if (*(float *)p == v) return; *(float *)p = v;
+    FILE *f = volfile[0] ? fopen(volfile, "w") : NULL; if (f) { for (int i = 0; i < NV; i++) fprintf(f, "%.2f%s", userVol[i], i < NV-1 ? " " : "\n"); fclose(f); }
+}
 static float at[NS][3], amp[NS], pit[NS]; static int due[NS];             /* sounds played once: where, how loud, how high, and to be started this frame */
 
 static int loadWav(const char *path, ALuint b) {
@@ -171,7 +180,7 @@ static void attitude(float pitch, float roll, float head, float m[3][3]) {
     }
 }
 static void set(int i, float gain, float hf, float pitch) {
-    if (!(gain > 0)) gain = 0;
+    gain *= userVol[kind(i)]; if (!(gain > 0)) gain = 0;
     if (filterf) { filterf(flt[i], AL_LOWPASS_GAINHF, clampf(hf, .01f, 1)); p_alSourcei(src[i], AL_DIRECT_FILTER, flt[i]); }
     else gain *= mixf(.5f, 1, hf);
     p_alSourcef(src[i], AL_GAIN, clampf(gain, 0, 1)); p_alSourcef(src[i], AL_PITCH, clampf(pitch, .2f, 3));
@@ -250,7 +259,7 @@ static float frame(float dt, float t2, int n, void *ref) {
 
     float eng = get(r_rpm, 0)*30/M_PI, prp = get(r_prp, 0)*30/M_PI, thr = clampf(get(r_thr, 0), 0, 1), ias = fmaxf(get(r_ias, 0), 0);
     int burn = get(r_burn, 0) > 0; float turn = clampf(eng/400, 0, 1);
-    float vol = get(r_paused, 0) > 0 || get(r_on, 1) < .5 ? 0 : get(r_vm, 1)*mixf(get(r_vx, 1), get(r_vi, 1), in)*userVol;
+    float vol = get(r_paused, 0) > 0 || get(r_on, 1) < .5 ? 0 : get(r_vm, 1)*mixf(get(r_vx, 1), get(r_vi, 1), in)*userVol[ALL];
     float ve = vol*get(r_ve, 1), vp = vol*get(r_vp, 1), vw = vol*get(r_vw, 1);
     float power = burn ? mixf(.55f, 1, thr)*clampf(.55f+eng/5500, 0, 1) : .07f;
 
@@ -288,7 +297,7 @@ static float frame(float dt, float t2, int n, void *ref) {
     set(RAIN, vw*in*wet*mixf(.42f, .18f, open)*clampf(.75f+ias/300, 0, 1.2f), 1, .97f+ias/2500); set(RAIN_OUT, vw*wet*mixf(.75f, .35f*open, in), 1, 1);
 
     /* once-only sounds. For the first two seconds just look, loading a situation moves everything */
-    age += dt; int live = age > 2; float vc = userVol*(get(r_on, 1) < .5 ? 0 : get(r_vm, 1)*mixf(get(r_vx, 1), get(r_vi, 1), in));      /* clicks also while paused */
+    age += dt; int live = age > 2; float vc = userVol[ALL]*(get(r_on, 1) < .5 ? 0 : get(r_vm, 1)*mixf(get(r_vx, 1), get(r_vi, 1), in));      /* clicks also while paused */
     for (int i = 0; i < NW; i++) {
         if (!wr[i] && (age < .1 || (live && !strncmp(W[i].n, "denzy", 5)))) { char b[96]; snprintf(b, sizeof b, "%s", W[i].n); char *q = strchr(b, '['); wk[i] = q ? atoi(q+1) : 0; if (q) *q = 0; wr[i] = XPLMFindDataRef(b); if (!wr[i]) continue; if (live) { wv[i] = roundf(geti(wr[i], wk[i], 0)*W[i].steps); continue; } }
         if (!wr[i]) continue;
@@ -363,7 +372,7 @@ static int start(void) {
     for (char *s = path; *s; s++) if (*s == '\\') *s = '/';
     for (int i = 0; i < 2; i++) { char *s = strrchr(path, '/'); if (s) *s = 0; }
     snprintf(dir, sizeof dir, "%s", path);
-    snprintf(file, sizeof file, "%s/volume.txt", dir); FILE *f = fopen(file, "r"); userVol = 1; if (f) { if (fscanf(f, "%f", &userVol) != 1) userVol = 1; fclose(f); } userVol = clampf(userVol, 0, 3);
+    snprintf(volfile, sizeof volfile, "%s/volume.txt", dir); FILE *f = fopen(volfile, "r"); for (int i = 0; i < NV; i++) { float v; userVol[i] = f && fscanf(f, "%f", &v) == 1 ? clampf(v, 0, 3) : 1; } if (f) fclose(f);
     enter(); p_alGetError();
     if (p_alcIsExtensionPresent(dev, "ALC_EXT_EFX")) {
         genFilters = (LPALGENFILTERS)p_alGetProcAddress("alGenFilters"); delFilters = (LPALDELETEFILTERS)p_alGetProcAddress("alDeleteFilters"); filteri = (LPALFILTERI)p_alGetProcAddress("alFilteri"); filterf = (LPALFILTERF)p_alGetProcAddress("alFilterf");
@@ -401,9 +410,10 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
 #define R(n,s) r_##n = XPLMFindDataRef(s); if (!r_##n) say("missing " s);
     REFS(R)
 #undef R
+    for (int i = 0; i < NV; i++) { char n[40]; snprintf(n, sizeof n, "denzy/sound/%s", VN[i]); vr[i] = XPLMRegisterDataAccessor(n, xplmType_Float, 1, 0, 0, g_vol, s_vol, 0, 0, 0, 0, 0, 0, 0, 0, &userVol[i], &userVol[i]); }
     garmin(1); XPLMRegisterFlightLoopCallback(loop, 1, NULL); return 1;
 }
-PLUGIN_API void XPluginStop(void) { garmin(0); XPLMUnregisterFlightLoopCallback(loop, NULL); }
+PLUGIN_API void XPluginStop(void) { for (int i = 0; i < NV; i++) XPLMUnregisterDataAccessor(vr[i]); garmin(0); XPLMUnregisterFlightLoopCallback(loop, NULL); }
 PLUGIN_API int XPluginEnable(void) { if (!start()) stop(); return 1; }
 PLUGIN_API void XPluginDisable(void) { stop(); }
 PLUGIN_API void XPluginReceiveMessage(XPLMPluginID from, int msg, void *p) { (void)from; (void)msg; (void)p; }

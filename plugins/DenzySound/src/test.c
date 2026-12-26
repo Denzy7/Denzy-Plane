@@ -34,6 +34,12 @@ static void later(float t0, float t1) {
         for (int k = 0; !e && k < nq; k++) if ((m = strlen(q[k].n)) >= l && !strncmp(q[k].n+m-l, av[i], l) && q[k].f) q[k].f(&q[k], xplm_CommandBegin, q[k].p);
     }
 }
+/* the plugin's own datarefs: only set with set/name=value@s, e.g. set/clicks=0@5 */
+static struct { char n[64]; XPLMSetDataf_f f; void *p; } own[16]; static int no;
+E XPLMDataRef XPLMRegisterDataAccessor(const char *n, XPLMDataTypeID t, int w, XPLMGetDatai_f gi, XPLMSetDatai_f si, XPLMGetDataf_f a, XPLMSetDataf_f b, XPLMGetDatad_f c, XPLMSetDatad_f d, XPLMGetDatavi_f e, XPLMSetDatavi_f f, XPLMGetDatavf_f g, XPLMSetDatavf_f h, XPLMGetDatab_f i, XPLMSetDatab_f j, void *p, void *q_) {
+    (void)t; (void)w; (void)gi; (void)si; (void)a; (void)c; (void)d; (void)e; (void)f; (void)g; (void)h; (void)i; (void)j; (void)p; snprintf(own[no].n, 64, "%s", n); own[no].f = b; own[no].p = q_; return &own[no++]; }
+E void XPLMUnregisterDataAccessor(XPLMDataRef r) { (void)r; }
+static void later2(float t0, float t1) { for (int i = 7; i < ac; i++) { char *w = strchr(av[i], '@'), *e = strchr(av[i], '='); if (strncmp(av[i], "set/", 4) || !w || !e || atof(w+1) < t0 || atof(w+1) >= t1) continue; for (int k = 0; k < no; k++) if (!strncmp(own[k].n+12, av[i]+4, e-av[i]-4)) own[k].f(own[k].p, atof(e+1)); } }
 E void XPLMDebugString(const char *s) { fputs(s, stderr); }
 E void XPLMReadCameraPosition(XPLMCameraPosition_t *c) { *c = cam; }
 E void XPLMEnableFeature(const char *f, int e) { (void)f; (void)e; }
@@ -47,6 +53,6 @@ int main(int c, char **v) {
     char b[3][256]; int (*st)(char *, char *, char *) = dlsym(h, "XPluginStart"), (*en)(void) = dlsym(h, "XPluginEnable"); void (*di)(void) = dlsym(h, "XPluginDisable"), (*sp)(void) = dlsym(h, "XPluginStop");
     if (!st(b[0], b[1], b[2]) || !en()) return 2;
     if (getenv("RELOAD")) { di(); en(); }
-    for (int i = 0, n = atof(v[2])*50; i < n; i++) { later(i*.02f, i*.02f+.02f); cb(.02f, .02f, i, NULL); usleep(20000); if (i == n/2 && getenv("STALL")) sleep(atoi(getenv("STALL"))); }      /* STALL=2: no calls for 2 s, as in X-Plane's flight configuration screen */
+    for (int i = 0, n = atof(v[2])*50; i < n; i++) { later(i*.02f, i*.02f+.02f); later2(i*.02f, i*.02f+.02f); cb(.02f, .02f, i, NULL); usleep(20000); if (i == n/2 && getenv("STALL")) sleep(atoi(getenv("STALL"))); }      /* STALL=2: no calls for 2 s, as in X-Plane's flight configuration screen */
     di(); sp(); return 0;
 }

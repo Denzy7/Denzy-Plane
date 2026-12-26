@@ -70,13 +70,14 @@ static void tap(int x, int y) { SET(CX, x); SET(CY, H-y); cmds[0] = 0; w_click(w
 static void run_loop(int n) { while (n--) { now += .05f; loop(.05f, 0, 0, 0); } }
 int main(int c, char **v) {
     dir = c > 1 ? v[1] : "/tmp"; char a[256], b[256], d[256]; XPluginStart(a, b, d); XPluginEnable();
+    snprintf(prefs, sizeof prefs, "%s/tablet_prefs.txt", dir); remove(prefs); bright = kept = .8f;        /* not the ones you fly with */
     SET(GROUND, 1); SET(BRAKE, 1); SET(TIME, 34200); SET(MASS, 300); SET(FUELKG, 30); SET(HDG, 61); SET(OAT, 21); SET(FUELSEL, 4);
     ok(nl == 12, "12 checklists"); int items = 0, live = 0; for (int i = 0; i < nl; i++) for (int k = 0; k < L[i].n; k++) { items++; live += L[i].it[k].dref[0] != 0; } printf("     %d items, %d tick themselves\n", items, live);
     ok(isout(CHOCKS) && !isout(PILOT), "parked: chocks out, nobody in the seat"); pic("1check");
-    tap(400, 520); ok(page == OUTSIDE, "bottom button opens Outside"); pic("2outside");
+    tap(333, 520); ok(page == OUTSIDE, "bottom button opens Outside"); pic("2outside");
     tap(500, 80); ok(!isout(CHOCKS) && isout(TIES), "chocks away, the rest stays"); tap(700, 390); ok(!isout(TIES) && !isout(PLUGS) && isout(PILOT), "Ready to go");
     page = CHECK; ok(left(&L[0]) == 2, "outside list ticked itself, 2 left by hand"); tap(500, 46+5*39+10); ok(left(&L[0]) == 1, "tick by hand"); tap(700, 455); ok(cur == 1, "Next list"); pic("3check2");
-    tap(240, 520); ok(page == PLANE, "Plane page"); tap(100, 80); ok(V(BATT) == 1, "battery on"); tap(100, 80); ok(V(BATT) == 0, "battery off"); tap(100, 80);
+    tap(200, 520); ok(page == PLANE, "Plane page"); tap(100, 80); ok(V(BATT) == 1, "battery on"); tap(100, 80); ok(V(BATT) == 0, "battery off"); tap(100, 80);
     SET(GEAR, 1); tap(100, 330); ok(!cmds[0], "gear refuses on the ground"); pic("4plane"); SET(GROUND, 0); SET(IAS, 95); tap(100, 330); ok(strstr(cmds, "gear_up") != 0, "gear up in the air");
     SET(IAS, 130); tap(530, 330); ok(!cmds[0], "flaps refuse at 130 kias"); tap(500, 240); ok(!cmds[0], "canopy refuses in the air"); tap(700, 330); ok(strstr(cmds, "none") == 0 && cmds[0], "fuel tank button never cuts the fuel");
     tap(14+81+10, 440); ok(fabsf(V(DIM0)-.5f) < .05f, "panel dimmer"); SET(GROUND, 1);
@@ -98,6 +99,12 @@ int main(int c, char **v) {
     for (int i = 0; i < 5; i++) get(&TOY[i]);
     float lo = 0, hi = 0, big = 0; set(&TOY[0], 9); for (int i = 0; i < 100; i++) { run_loop(1); lo = fminf(lo, lean); big = fmaxf(big, fabsf(hips)); } ok(lo < -.6f && lean < -.5f, "dancer leans out of a right turn"); set(&TOY[0], 0); for (int i = 0; i < 20; i++) { run_loop(1); hi = fmaxf(hi, lean); } ok(hi > .2f, "swings on after it");
     run_loop(300); ok(fabsf(lean) < .02f && fabsf(hips) < .02f, "and comes to rest"); onhula(0, xplm_CommandBegin, 0); run_loop(3); ok(fabsf(lean) > .1f, "a tap sets her off"); SET(BURN, 1); run_loop(200); lo = hi = 0; for (int i = 0; i < 40; i++) { run_loop(1); lo = fminf(lo, hips); hi = fmaxf(hi, hips); } ok(hi > .15f && lo < -.15f && hi < .6f, "dances with the engine");
-    page = DATA; cur = 5; for (int i = 0; i < 4; i++) { XPluginDisable(); XPluginStop(); XPluginStart(a, b, d); XPluginEnable(); } ok(ndr == 23 && page == CHECK && !cur && nl == 12, "plane reloaded 4 times: starts clean");
+    tap(730, 520); ok(page == SETTINGS && stab == S_VISUAL, "Settings page"); pic("9settings0"); ok(!Z[Z_RAIN].r, "no rain plugin: nothing to switch"); tap(500, 80);
+    for (int i = 0; i < NZ; i++) { Z[i].r = XPLMRegisterDataAccessor(Z[i].n, xplmType_Float, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); set(&Z[i], 1); }
+    tap(500, 80); ok(get(&Z[Z_RAIN]) == 0, "rain drops off"); tap(500, 80); ok(get(&Z[Z_RAIN]) == 1, "and on"); pic("9settings1"); set(&Z[Z_RAINOK], 0); tap(500, 80); ok(get(&Z[Z_RAIN]) == 1, "not with Vulkan");
+    tap(100, 130); ok(stab == S_SOUND, "Sound tab"); tap(SX+190+145, 73); ok(fabsf(get(&Z[Z_ALL])-1) < .01f, "middle of the bar is 100%"); tap(SX+190+290+10, 60+73); ok(get(&Z[Z_ENGINE]) == 2, "end is 200%"); tap(SX+190-10, 5*60+73); ok(get(&Z[Z_CLICKS]) == 0, "start is off"); pic("9settings2"); tap(SX+40, 440); ok(get(&Z[Z_ENGINE]) == 1 && get(&Z[Z_CLICKS]) == 1, "all to 100%");
+    tap(100, 190); ok(stab == S_CABIN, "Cabin tab"); tap(SX+190+145, 73); ok(fabsf(V(DIM0)-.5f) < .01f, "panel light"); tap(500, 260); ok(shade == 1, "sun visor"); pic("9settings3"); tap(500, 260);
+    tap(100, 240); ok(stab == S_TABLET, "Tablet tab"); tap(SX+190+203, 73); ok(fabsf(bright-.7f) < .01f, "tablet brightness"); pic("9settings4"); tap(SX+50, 140); ok(away && !held, "taken out"); away = 0;
+    XPluginDisable(); { FILE *f = fopen(prefs, "r"); float v = 0; ok(f && fscanf(f, "brightness %f", &v) == 1 && fabsf(v-.7f) < .01f, "brightness remembered"); if (f) fclose(f); } XPluginEnable(); page = DATA; cur = 5; for (int i = 0; i < 4; i++) { XPluginDisable(); XPluginStop(); XPluginStart(a, b, d); XPluginEnable(); } ok(ndr == 23 && page == CHECK && !cur && nl == 12, "plane reloaded 4 times: starts clean");
     printf("%d failed\n", bad); return bad;
 }

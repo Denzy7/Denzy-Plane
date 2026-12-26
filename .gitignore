@@ -4,6 +4,7 @@
 !.github
 *~
 *prefs.txt
+plugins/DenzySound/volume.txt
 __pycache__/
 *.blend1
 build*/

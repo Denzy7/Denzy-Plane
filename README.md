@@ -48,8 +48,9 @@ On an arm over the right knee. Click its edge or the round button to hold it up 
 - Outside: put out or remove the chocks, tie-downs, covers, tow bar and pilot, one by one or all at once. Only when stopped with the engine off
 - Flight: speed, height, fuel left, weight, wind and the speeds to remember
 - AviTab: charts, maps and airports, if the AviTab plugin is installed
+- Settings: rain drops on or off (Visual effects), how loud engine, wind, rain, wheels and clicks are (Sound), cabin lights and sun visor (Cabin), brightness and taking the tablet off its arm (Tablet). Rain drops, sound and tablet brightness are remembered
 
-It has its own battery. For a key or joystick button: `denzy/tablet/hold`, `denzy/tablet/remove` (take it out) and `denzy/tablet/check_next` (tick the next item). They are in the aircraft menu too.
+It has its own battery. For a key or joystick button: `denzy/tablet/hold`, `denzy/tablet/remove` (take it off its arm, or put it back) and `denzy/tablet/check_next` (tick the next item). They are in the aircraft menu too. Off its arm the holder stays: click that to put the tablet back.
 The plugin in `plugins/DenzyTablet` draws it. It also does the clicking on chocks and covers, the sun visor and the dancer. Without the plugin those and the tablet are missing, the rest of the plane works as before.
 
 # Looks
@@ -65,7 +66,7 @@ These are only for looks, they don't change how the plane flies
 # Rain on the glass
 In rain, drops land on the canopy and run down. In flight the wind pushes them back. They stay for a minute and a half after the rain.
 - Only in the cockpit view, and only with OpenGL: with Vulkan or in VR there are no drops. You still hear the rain
-- It costs frame rate, but only while there are drops (about 5 of 36 fps in heavy rain on the PC it was tried on). To do without, remove `plugins/DenzyRain`
+- It costs frame rate, but only while there are drops (about 5 of 36 fps in heavy rain on the PC it was tried on). Switch it off on the tablet under Settings > Visual effects
 
 It is drawn by [librain](https://github.com/skiselkov/librain) by Saso Kiselkov, in `plugins/DenzyRain`. Its licence is CDDL 1.0, see `plugins/DenzyRain/LICENSES.txt`.
 
@@ -73,7 +74,7 @@ It is drawn by [librain](https://github.com/skiselkov/librain) by Saso Kiselkov,
 
 Engine, exhaust, prop, starter, gear, flaps, tyres and wind are 3D: each sits at its place on the plane, and the cabin muffles them until the canopy opens.
 Everything you can click makes its click where it is: switches, levers, the G1000, dimmers, trim, starter, autopilot disconnect and the tablet. The canopy latches, the gear doors thump shut, rain drums on the canopy, and a landing thuds at each wheel and makes the airframe creak: the harder, the louder.
-The plugin in `plugins/DenzySound` plays them (on Linux it needs OpenAL installed). For louder or quieter, put a number like `0.7` in `plugins/DenzySound/volume.txt` and reload the aircraft.
+The plugin in `plugins/DenzySound` plays them (on Linux it needs OpenAL installed). For louder or quieter use the tablet, Settings > Sound. It is kept in `plugins/DenzySound/volume.txt`: all, engine, wind, rain, wheels, clicks, 1 is normal.
 It only makes sound, it does not touch how the plane flies.
 
 X-Plane plays the stall horn from `sounds/`. The other files there are silent on purpose, so nothing plays twice.

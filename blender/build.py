@@ -781,7 +781,7 @@ DT = 'denzy/tablet/'; EYE = Vector((0, 1.40, 5.20)); TC, TH = Vector((.36, -.17,
 def facing(c):
     d = (EYE-c).normalized(); r = Vector((0, 1, 0)).cross(d).normalized(); return Matrix((r, d.cross(r), d)).transposed()        # columns: right, up, towards the eye
 R0 = facing(TC); q = (facing(TH) @ R0.transposed()).to_quaternion(); ax, an = q.axis, math.degrees(q.angle)
-IN = [hide(0, 0, DT+'working'), hide(1, 1, DT+'away')]; HELD = IN+[trans([(0, (0, 0, 0)), (1, tuple(TH-TC))], DT+'held'), rot(tuple(TC), tuple(ax), [(0, 0), (1, an)], DT+'held')]
+IN = [hide(0, 0, DT+'working'), hide(1, 1, DT+'away')]; ARM_ = [hide(0, 0, DT+'working')]; HELD = IN+[trans([(0, (0, 0, 0)), (1, tuple(TH-TC))], DT+'held'), rot(tuple(TC), tuple(ax), [(0, 0), (1, an)], DT+'held')]
 tb = lambda x, y, z: tuple(TC+R0 @ Vector((x, y, z)))
 def slab(name, w, h, prof, r, mat, dx=0, **k):
     rows = []
@@ -796,10 +796,11 @@ slab('tab_case', .74, .50, [(-.020, .014), (-.014, .003), (-.010, 0), (.008, 0),
 lathe('tab_btn', tb(.349, 0, .013), tuple(R0 @ Vector((0, 0, 1))), [(0, .019), (.004, .018), (.005, .014), (.003, 0)], 'metal', 'int', n=24, anim=HELD, manip=m)
 quad('tab_scr', tb(0, 0, .0148), tuple(R0.col[0]), tuple(R0.col[1]), TSW, TSH, (0, 0, 800/1024, 560/1024), 'int', light=DT+'brightness', anim=HELD)
 # holder and arm stay on the console
-slab('tab_plate', .20, .16, [(-.036, .006), (-.032, 0), (-.022, 0)], .02, 'dark', anim=IN)
-lathe('tab_ball', tb(0, 0, -.062), tuple(R0 @ Vector((0, 0, 1))), [(0, 0), (.003, .014), (.012, .022), (.022, .014), (.028, .018)], 'metal', 'int', n=20, anim=IN)
-tube('tab_arm', [tb(0, 0, -.058), tb(.02, -.03, -.11), (.53, -.30, 3.79), (.66, -.27, 3.84), (.735, -.20, 3.86), (.775, -.13, 3.86), (.80, YCN+.02, 3.86)], .016, 'black', 'int', n=12, anim=IN)
-box('tab_clamp', (.79, YCN+.012, 3.86), (.075, .024, .10), 'dark', 'int', bevel=.006, anim=IN); cyl('tab_screw', (.79, YCN+.022, 3.86), (.79, YCN+.045, 3.86), .016, 'metal', 'int', n=12, anim=IN)
+slab('tab_plate', .20, .16, [(-.036, .006), (-.032, 0), (-.022, 0)], .02, 'dark', anim=ARM_)
+slab('tab_dock', .22, .18, [(-.022, .004), (-.018, 0), (-.012, 0), (-.008, .004)], .02, 'black', anim=ARM_+[hide(0, 0, DT+'away')], manip=cmdb(DT+'remove', 'Put the tablet back'))      # the empty holder
+lathe('tab_ball', tb(0, 0, -.062), tuple(R0 @ Vector((0, 0, 1))), [(0, 0), (.003, .014), (.012, .022), (.022, .014), (.028, .018)], 'metal', 'int', n=20, anim=ARM_)
+tube('tab_arm', [tb(0, 0, -.058), tb(.02, -.03, -.11), (.53, -.30, 3.79), (.66, -.27, 3.84), (.735, -.20, 3.86), (.775, -.13, 3.86), (.80, YCN+.02, 3.86)], .016, 'black', 'int', n=12, anim=ARM_)
+box('tab_clamp', (.79, YCN+.012, 3.86), (.075, .024, .10), 'dark', 'int', bevel=.006, anim=ARM_); cyl('tab_screw', (.79, YCN+.022, 3.86), (.79, YCN+.045, 3.86), .016, 'metal', 'int', n=12, anim=ARM_)
 
 exec(open(HERE+'/extras.py').read())
 exec(open(HERE+'/cabin.py').read())

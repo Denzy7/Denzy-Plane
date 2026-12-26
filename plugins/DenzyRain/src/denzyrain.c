@@ -23,6 +23,10 @@ enum { G = 2 };
 static librain_glass_t glass[G]; static obj8_t *mask;
 static char plane[1024], shaders[1024];
 static enum { WAIT, READY, OFF } state;
+static int drops = 1, works; static char prefs[1100];             /* switched on and off with denzy/rain/drops, on the tablet under Settings. Remembered */
+static int g_int(void *p) { return *(int *)p; }
+static void s_drops(void *p, int v) { (void)p; if (drops == (v > 0)) return; drops = v > 0; FILE *f = fopen(prefs, "w"); if (f) { fprintf(f, "drops %d\n", drops); fclose(f); } }
+static XPLMDataRef own[2];
 static int on, glok; static float wet, told;
 enum { WATER, EXTERNAL, VR, VULKAN, RUNNING, HX, HZ, TEMP, NR };
 static const char *RN[NR] = {"sim/weather/precipitation_on_aircraft_ratio", "sim/graphics/view/view_is_external", "sim/graphics/VR/enabled", "sim/graphics/view/using_modern_driver",
@@ -69,16 +73,16 @@ static float loop(float dt, float a, int n, void *r) {
     (void)a; (void)n; (void)r;
     if (state == OFF) return 0;
     if (state == WAIT) {
-        if (get(VULKAN) > 0) { note("off, it needs OpenGL"); state = OFF; return 0; }
-        state = glok && setup() ? READY : OFF; note(state == READY ? "ready" : "off, see the messages above"); return -1;
+        if (get(VULKAN) > 0) { note("off, it needs OpenGL"); state = OFF; works = 0; return 0; }
+        state = glok && setup() ? READY : OFF; note(state == READY ? "ready" : "off, see the messages above"); works = state == READY; return -1;
     }
     wet = get(WATER) > .001f ? 90 : fmaxf(0, wet-dt);                                   /* the drops stay for a while after the rain */
     int inside = get(EXTERNAL) == 0 && fabsf(get(HX)) < .8f && fabsf(get(HZ)-.24f) < 1.5f;      /* from outside it would shine through all that is in front */
-    int want = wet > 0 && inside && !(get(VR) > 0);
+    int want = drops && wet > 0 && inside && !(get(VR) > 0);
     if (want != on) {
-        if (!want) { told += dt; if (wet > 0 && told < 20) { librain_set_enabled(B_FALSE); return -1; } stop(); }           /* a short look outside keeps the drops */
+        if (!want) { told += dt; if (drops && wet > 0 && told < 20) { librain_set_enabled(B_FALSE); return -1; } stop(); }           /* a short look outside keeps the drops */
         else if (librain_init(shaders, glass, G)) on = 1;
-        else { note("librain did not start, see the messages above"); state = OFF; return 0; }
+        else { note("librain did not start, see the messages above"); state = OFF; works = 0; return 0; }
     }
     told = 0; if (on) librain_set_enabled(B_TRUE);
     int warm = get(RUNNING) > 0;                                                    /* warm air from the engine keeps the front clear of ice: x1, x2, y1, y2 */
@@ -94,10 +98,13 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     log_init(dbg, "DenzyRain"); crc64_init(); crc64_srand(microclock()+clock()); glutils_texsz_init();
     XPLMGetPluginInfo(me, NULL, shaders, NULL, NULL);                                       /* .../DenzyRain/64/lin.xpl */
     for (int i = 0; i < 2; i++) { char *a = strrchr(shaders, '/'), *b = strrchr(shaders, '\\'); if ((q = a > b ? a : b)) *q = 0; }
+    snprintf(prefs, sizeof prefs, "%s/rain_prefs.txt", shaders); FILE *s = fopen(prefs, "r"); drops = 1; if (s) { if (fscanf(s, "drops %d", &drops) != 1) drops = 1; fclose(s); }
     strncat(shaders, "/shaders", sizeof shaders-strlen(shaders)-1);
     XPLMGetNthAircraftModel(0, f, plane); { char *a = strrchr(plane, '/'), *b = strrchr(plane, '\\'); if ((q = a > b ? a : b)) *q = 0; }
     GLenum e = glewInit(); glok = (e == GLEW_OK || e == GLEW_ERROR_NO_GLX_DISPLAY) && GLEW_VERSION_2_1;
     for (int i = 0; i < NR; i++) R[i] = XPLMFindDataRef(RN[i]);
+    works = 0; own[0] = XPLMRegisterDataAccessor("denzy/rain/drops", xplmType_Int, 1, g_int, s_drops, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, &drops, &drops);
+    own[1] = XPLMRegisterDataAccessor("denzy/rain/works", xplmType_Int, 0, g_int, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, &works, 0);
     return 1;
 }
 PLUGIN_API int XPluginEnable(void) { state = WAIT; wet = 0; XPLMRegisterDrawCallback(draw, xplm_Phase_LastScene, 0, NULL); XPLMRegisterFlightLoopCallback(loop, 1, NULL); return 1; }
@@ -106,5 +113,5 @@ PLUGIN_API void XPluginDisable(void) {
     for (int i = 0; i < G; i++) if (glass[i].obj) { obj8_free(glass[i].obj); glass[i].obj = NULL; }
     if (mask) { obj8_free(mask); mask = NULL; }
 }
-PLUGIN_API void XPluginStop(void) { glutils_texsz_fini(); }
+PLUGIN_API void XPluginStop(void) { for (int i = 0; i < 2; i++) XPLMUnregisterDataAccessor(own[i]); glutils_texsz_fini(); }
 PLUGIN_API void XPluginReceiveMessage(XPLMPluginID from, int msg, void *p) { (void)from; (void)msg; (void)p; }
