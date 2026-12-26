@@ -94,6 +94,6 @@ int main(int c, char **v) {
     cmds[0] = 0; w_draw(win, 0); ok(strstr(cmds, "Chocks: click to remove") != 0, "mouse on the chocks from outside"); ok(w_click(win, MX, MY, xplm_MouseDown, 0) && w_click(win, MX, MY, xplm_MouseUp, 0) && !isout(CHOCKS) && isout(TIES), "click takes them away");
     ok(!w_click(win, MX, MY, xplm_MouseDown, 0) && !w_click(win, 100, 1000, xplm_MouseDown, 0), "other clicks go through"); put(CHOCKS, 1); SET(EXTERNAL, 0); SET(HX, 0); SET(HZ, .24f); w_draw(win, 0); ok(spot(MX, MY) < 0, "not from the seat"); SET(HX, -2); w_draw(win, 0); run_loop(1); ok(walk && spot(MX, MY) == CHOCKS, "on foot with WalkAround"); SET(HX, 0); SET(EXTERNAL, 1);
     SET(BURN, 1); w_draw(win, 0); ok(spot(MX, MY) < 0, "nothing to click with the engine on"); SET(EXTERNAL, 0);
-    page = DATA; cur = 5; for (int i = 0; i < 4; i++) { XPluginDisable(); XPluginStop(); XPluginStart(a, b, d); XPluginEnable(); } ok(ndr == 18 && page == CHECK && !cur && nl == 12, "plane reloaded 4 times: starts clean");
+    page = DATA; cur = 5; for (int i = 0; i < 4; i++) { XPluginDisable(); XPluginStop(); XPluginStart(a, b, d); XPluginEnable(); } ok(ndr == 19 && page == CHECK && !cur && nl == 12, "plane reloaded 4 times: starts clean");
     printf("%d failed\n", bad); return bad;
 }

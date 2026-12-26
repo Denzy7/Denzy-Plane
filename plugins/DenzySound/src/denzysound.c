@@ -14,6 +14,7 @@
 #include <dlfcn.h>
 #endif
 #include <math.h>
+#include <stdint.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -76,7 +77,8 @@ static void dogStop(void) {
 }
 
 /* ---- sounds. Positions in metres from the Plane Maker reference point (as in the .obj files): x right, y up, z aft */
-enum { EXHAUST_L, EXHAUST_R, INTAKE, PROP, STARTER, GEAR, FLAP, TIP_L, TIP_R, TAIL, ROLL_N, ROLL_L, ROLL_R, SKID, WIND_L, WIND_R, CABIN, CABIN_WIND, NS };
+enum { EXHAUST_L, EXHAUST_R, INTAKE, PROP, STARTER, GEAR, FLAP, TIP_L, TIP_R, TAIL, ROLL_N, ROLL_L, ROLL_R, SKID, WIND_L, WIND_R, CABIN, CABIN_WIND, RAIN, RAIN_OUT,
+    /* from here on played once at a time */ ONCE, DOOR_N = ONCE, DOOR_L, DOOR_R, TOUCH_N, TOUCH_L, TOUCH_R, CREAK, LATCH_OPEN, LATCH_SHUT, SWITCH_A, SWITCH_B, LEVER_A, LEVER_B, BUTTON_A, BUTTON_B, DETENT_A, DETENT_B, NS };
 typedef struct { const char *file; float pos[3], ref; int flat; } Def;       /* ref: distance of full loudness, flat: stereo, not placed */
 static const Def D[NS] = {
     [EXHAUST_L]  = {"exhaust.wav",    {-.13f, -.33f,  .62f}, 9.f, 0},
@@ -97,8 +99,23 @@ static const Def D[NS] = {
     [WIND_R]     = {"wind_open.wav",  { .34f,  .42f, 1.15f}, 1.f, 0},
     [CABIN]      = {"cabin.wav",      {0}, 1.f, 1},
     [CABIN_WIND] = {"cabin_wind.wav", {0}, 1.f, 1},
+    [RAIN]       = {"rain.wav",       {0}, 1.f, 1},
+    [RAIN_OUT]   = {"rain_out.wav",   {0}, 1.f, 1},
+    [DOOR_N]     = {"door.wav",       { 0.f,  -.28f,  .50f}, 2.f, 0},
+    [DOOR_L]     = {"door.wav",       {-.45f, -.20f, 1.68f}, 2.f, 0},
+    [DOOR_R]     = {"door.wav",       { .45f, -.20f, 1.68f}, 2.f, 0},
+    [TOUCH_N]    = {"touch.wav",      { 0.f,  -.50f,  .51f}, 3.f, 0},
+    [TOUCH_L]    = {"touch.wav",      {-.655f,-.45f, 1.68f}, 3.f, 0},
+    [TOUCH_R]    = {"touch.wav",      { .655f,-.45f, 1.68f}, 3.f, 0},
+    [CREAK]      = {"creak.wav",      { 0.f,  -.15f, 2.05f}, 1.f, 0},
+    [LATCH_OPEN] = {"latch_open.wav", {-.28f,  .16f, 1.31f}, 1.f, 0},
+    [LATCH_SHUT] = {"latch_shut.wav", {-.28f,  .16f, 1.31f}, 1.f, 0},
+    /* these move to the control that is used, two each so quick ones overlap */
+    [SWITCH_A]   = {"switch.wav",     {0}, 1.f, 0}, [SWITCH_B] = {"switch.wav", {0}, 1.f, 0}, [LEVER_A]  = {"lever.wav",  {0}, 1.f, 0}, [LEVER_B]  = {"lever.wav",  {0}, 1.f, 0},
+    [BUTTON_A]   = {"button.wav",     {0}, 1.f, 0}, [BUTTON_B] = {"button.wav", {0}, 1.f, 0}, [DETENT_A] = {"detent.wav", {0}, 1.f, 0}, [DETENT_B] = {"detent.wav", {0}, 1.f, 0},
 };
 static ALuint buf[NS], src[NS], flt[NS]; static int ready; static float userVol = 1;
+static float at[NS][3], amp[NS], pit[NS]; static int due[NS];             /* sounds played once: where, how loud, how high, and to be started this frame */
 
 static int loadWav(const char *path, ALuint b) {
     FILE *f = fopen(path, "rb"); unsigned char h[12], c[8]; int ch = 0, rate = 0, bits = 0, ok = 0;
@@ -123,7 +140,7 @@ static int loadWav(const char *path, ALuint b) {
     R(rpm,"sim/flightmodel2/engines/engine_rotation_speed_rad_sec") R(prp,"sim/flightmodel2/engines/prop_rotation_speed_rad_sec") R(burn,"sim/flightmodel2/engines/engine_is_burning_fuel") \
     R(thr,"sim/flightmodel2/engines/throttle_used_ratio") R(sta,"sim/flightmodel2/engines/starter_is_running") R(gear,"sim/flightmodel2/gear/deploy_ratio") R(flap,"sim/flightmodel2/controls/flap_handle_deploy_ratio") \
     R(can,"sim/flightmodel2/misc/canopy_open_ratio") R(paused,"sim/time/paused") R(ext,"sim/graphics/view/view_is_external") R(cgy,"sim/aircraft/weight/acf_cgY_original") R(cgz,"sim/aircraft/weight/acf_cgZ_original") \
-    R(tire,"sim/flightmodel2/gear/tire_rotation_speed_rad_sec") R(wow,"sim/flightmodel2/gear/on_ground") R(skid,"sim/flightmodel2/gear/tire_skid_ratio") R(gs,"sim/flightmodel/position/groundspeed") \
+    R(tire,"sim/flightmodel2/gear/tire_rotation_speed_rad_sec") R(wow,"sim/flightmodel2/gear/on_ground") R(skid,"sim/flightmodel2/gear/tire_skid_ratio") R(gs,"sim/flightmodel/position/groundspeed") R(vy,"sim/flightmodel/position/local_vy") R(wet,"sim/weather/precipitation_on_aircraft_ratio") \
      R(on,"sim/operation/sound/sound_on") R(vm,"sim/operation/sound/master_volume_ratio") \
     R(vx,"sim/operation/sound/exterior_volume_ratio") R(vi,"sim/operation/sound/interior_volume_ratio") R(ve,"sim/operation/sound/engine_volume_ratio") R(vp,"sim/operation/sound/prop_volume_ratio") \
     R(vw,"sim/operation/sound/weather_volume_ratio") R(vg,"sim/operation/sound/ground_volume_ratio")
@@ -159,6 +176,51 @@ static void set(int i, float gain, float hf, float pitch) {
     else gain *= mixf(.5f, 1, hf);
     p_alSourcef(src[i], AL_GAIN, clampf(gain, 0, 1)); p_alSourcef(src[i], AL_PITCH, clampf(pitch, .2f, 3));
 }
+
+/* ---- the pilot's controls. A switch clicks when its value changes, whoever moves it, at its place in the cockpit (feet, as in blender/build.py) */
+#define C2 "sim/cockpit2/"
+typedef struct { const char *n; int kind; float x, y, z, steps, loud; } Ctl;          /* loud: 0 is 1 */
+static const Ctl W[] = {
+    {C2 "electrical/battery_on", SWITCH_A, -.80f, -.115f, 3.3f, 1, 0}, {C2 "electrical/generator_on", SWITCH_A, -.71f, -.115f, 3.3f, 1, 0}, {C2 "switches/avionics_power_on", SWITCH_A, -.62f, -.115f, 3.3f, 1, 0},
+    {C2 "engine/actuators/fuel_pump_on", SWITCH_A, -.53f, -.115f, 3.3f, 1, 0}, {C2 "ice/ice_pitot_heat_on_pilot", SWITCH_A, -.44f, -.115f, 3.3f, 1, 0}, {C2 "switches/beacon_on", SWITCH_A, .565f, -.115f, 3.3f, 1, 0},
+    {C2 "switches/navigation_lights_on", SWITCH_A, .635f, -.115f, 3.3f, 1, 0}, {C2 "switches/strobe_lights_on", SWITCH_A, .705f, -.115f, 3.3f, 1, 0}, {C2 "switches/taxi_light_on", SWITCH_A, .775f, -.115f, 3.3f, 1, 0},
+    {C2 "switches/landing_lights_on", SWITCH_A, .845f, -.115f, 3.3f, 1, 0}, {C2 "engine/actuators/ignition_key", SWITCH_A, -.915f, -.115f, 3.3f, 1, 0}, {C2 "controls/gear_handle_down", LEVER_A, .465f, -.13f, 3.4f, 1, 0},
+    {C2 "controls/flap_ratio", LEVER_A, -.955f, .10f, 4.78f, 2, 0}, {C2 "fuel/fuel_tank_selector", LEVER_A, .955f, -.07f, 3.98f, 1, 0}, {C2 "controls/parking_brake_ratio", LEVER_A, .955f, -.07f, 4.5f, 1, 0},
+    {C2 "autopilot/altitude_dial_ft", DETENT_A, -.93f, .06f, 3.35f, .01f, 0}, {"denzy/cabin/shade", BUTTON_A, 0, 1.85f, 4.4f, 1, 0}, {"denzy/tablet/taps", BUTTON_A, .36f, -.17f, 3.83f, 1, .5f},
+    {C2 "switches/instrument_brightness_ratio", DETENT_A, -.62f, -.232f, 3.3f, 20, .5f}, {C2 "switches/instrument_brightness_ratio[1]", DETENT_A, -.53f, -.232f, 3.3f, 20, .5f}, {C2 "switches/panel_brightness_ratio[1]", DETENT_A, -.44f, -.232f, 3.3f, 20, .5f},
+    {"sim/operation/sound/radio_volume_ratio", DETENT_A, .955f, -.10f, 4.8f, 20, .5f}};
+/* and these have only a command, which is passed on untouched */
+static const Ctl WC[] = {{"sim/starters/engage_starter_1", BUTTON_A, -.715f, -.232f, 3.3f, 0, 0}, {"sim/autopilot/servos_off_any", BUTTON_A, -.02f, -.16f, 4.48f, 0, 0},
+    {"sim/instruments/barometer_up", DETENT_A, .28f, -.23f, 3.35f, 0, 0}, {"sim/instruments/barometer_down", DETENT_A, .28f, -.23f, 3.35f, 0, 0},
+    {"sim/flight_controls/pitch_trim_up", DETENT_A, -.975f, 0, 5.3f, 0, .6f}, {"sim/flight_controls/pitch_trim_down", DETENT_A, -.975f, 0, 5.3f, 0, .6f}};
+#define NC (int)(sizeof WC/sizeof *WC)
+static XPLMCommandRef wc[NC]; static int cp[NC];
+static int oncmd(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; if (p == xplm_CommandBegin) cp[(intptr_t)r] = 1; return 1; }
+#define NW (int)(sizeof W/sizeof *W)
+static XPLMDataRef wr[NW]; static int wk[NW]; static float wv[NW]; static double age;
+/* the G1000 has no values to watch, so listen to its commands. They are passed on untouched */
+static const char *const GK[] = {"!ap", "!apr", "!bc", "!clr", "!com12", "!com_ff", "!cursor", "!direct", "!ent", "!fd", "!flc", "!fpl", "!hdg", "!hdg_sync", "!alt", "!menu", "!nav", "!nav12", "!nav_ff", "!nose_down", "!nose_up", "!pan_push", "!proc", "!vnv", "!vs",
+    "!softkey1", "!softkey2", "!softkey3", "!softkey4", "!softkey5", "!softkey6", "!softkey7", "!softkey8", "!softkey9", "!softkey10", "!softkey11", "!softkey12", "baro_down", "baro_up", "com_inner_down", "com_inner_up", "com_outer_down", "com_outer_up", "crs_down", "crs_up",
+    "cvol_dn", "cvol_up", "fms_inner_down", "fms_inner_up", "fms_outer_down", "fms_outer_up", "hdg_down", "hdg_up", "nav_inner_down", "nav_inner_up", "nav_outer_down", "nav_outer_up", "nvol_dn", "nvol_up", "range_down", "range_up"};
+#define NG (int)(sizeof GK/sizeof *GK)
+static XPLMCommandRef gc[2*NG]; static int pressed[2][2];          /* [screen][0 key, 1 knob] */
+static int ongarmin(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; if (p == xplm_CommandBegin) { int i = (int)(intptr_t)r; pressed[i/NG][GK[i%NG][0] != '!'] = 1; } return 1; }
+static void garmin(int on) {
+    for (int i = 0; i < NC; i++) {
+        if (on) { wc[i] = XPLMFindCommand(WC[i].n); if (wc[i]) XPLMRegisterCommandHandler(wc[i], oncmd, 1, (void *)(intptr_t)i); }
+        else if (wc[i]) { XPLMUnregisterCommandHandler(wc[i], oncmd, 1, (void *)(intptr_t)i); wc[i] = NULL; }
+    }
+    for (int i = 0; i < 2*NG; i++) {
+        if (on) { char b[80]; snprintf(b, sizeof b, "sim/GPS/g1000n%d_%s", i < NG ? 1 : 3, GK[i%NG]+(GK[i%NG][0] == '!')); gc[i] = XPLMFindCommand(b); if (gc[i]) XPLMRegisterCommandHandler(gc[i], ongarmin, 1, (void *)(intptr_t)i); }
+        else if (gc[i]) { XPLMUnregisterCommandHandler(gc[i], ongarmin, 1, (void *)(intptr_t)i); gc[i] = NULL; }
+    }
+}
+static float chance(void) { static unsigned s = 7; s = s*1103515245u+12345u; return (s >> 16 & 1023)/1023.f; }
+static void once(int i, float loud) { amp[i] = loud; pit[i] = .95f+.10f*chance(); due[i] = 1; }
+static void control(int kind, float x, float y, float z, float loud) {           /* kind: the first of a pair, use them in turn */
+    static int turn; int i = kind+(turn ^= 1); at[i][0] = x*.3048f; at[i][1] = y*.3048f; at[i][2] = z*.3048f; once(i, loud > 0 ? loud : 1);
+}
+static int firstCreak, latched; static float flown[3], lastVy, lastG[3], lastCan;
 
 static float lastDist = -1, rate, lastGear = -1, lastFlap = -1, gearRun, flapRun;
 static float frame(float dt, float t2, int n, void *ref) {
@@ -221,6 +283,40 @@ static float frame(float dt, float t2, int n, void *ref) {
         if (down_ && i) sk = fmaxf(sk, geti(r_skid, i, 0)*clampf(get(r_gs, 0)/4, 0, 1));
     }
     set(SKID, vol*get(r_vg, 1)*.6f*clampf((sk-.15f)*1.5f, 0, 1)*body_in, dull, dop);
+    /* rain drums on the plexiglass, harder the faster you fly; outside just the rain around */
+    float wet = clampf(get(r_wet, 0), 0, 1); wet = wet > .004f ? .25f+.75f*sqrtf(wet) : 0;
+    set(RAIN, vw*in*wet*mixf(.42f, .18f, open)*clampf(.75f+ias/300, 0, 1.2f), 1, .97f+ias/2500); set(RAIN_OUT, vw*wet*mixf(.75f, .35f*open, in), 1, 1);
+
+    /* once-only sounds. For the first two seconds just look, loading a situation moves everything */
+    age += dt; int live = age > 2; float vc = userVol*(get(r_on, 1) < .5 ? 0 : get(r_vm, 1)*mixf(get(r_vx, 1), get(r_vi, 1), in));      /* clicks also while paused */
+    for (int i = 0; i < NW; i++) {
+        if (!wr[i] && (age < .1 || (live && !strncmp(W[i].n, "denzy", 5)))) { char b[96]; snprintf(b, sizeof b, "%s", W[i].n); char *q = strchr(b, '['); wk[i] = q ? atoi(q+1) : 0; if (q) *q = 0; wr[i] = XPLMFindDataRef(b); if (!wr[i]) continue; if (live) { wv[i] = roundf(geti(wr[i], wk[i], 0)*W[i].steps); continue; } }
+        if (!wr[i]) continue;
+        float v = roundf(geti(wr[i], wk[i], 0)*W[i].steps); if (live && v != wv[i]) control(W[i].kind, W[i].x, W[i].y, W[i].z, W[i].loud);
+        wv[i] = v;
+    }
+    for (int s = 0; s < 2; s++) for (int k = 0; k < 2; k++) { if (pressed[s][k] && live) control(k ? DETENT_A : BUTTON_A, s ? .47f : -.47f, .31f, 3.35f, 0); pressed[s][k] = 0; }
+    for (int i = 0; i < NC; i++) { if (cp[i] && live) control(WC[i].kind, WC[i].x, WC[i].y, WC[i].z, WC[i].loud); cp[i] = 0; }
+    float cn = get(r_can, 0); if (latched && cn > .01f) { latched = 0; if (live) once(LATCH_OPEN, 1); }
+    else if (!latched && cn < .04f && cn <= lastCan) { latched = 1; if (live) once(LATCH_SHUT, 1); }         /* the last bit goes very slowly */
+    lastCan = cn;
+    float vy = get(r_vy, 0), sink = fmaxf(0, -fminf(vy, lastVy)); lastVy = vy;
+    for (int i = 0; i < 3; i++) {
+        /* the doors close with the last bit of the leg's travel, both ways (blender/build.py door()) */
+        float d = geti(r_gear, i, 1), l = lastG[i]; lastG[i] = d;
+        if (live && ((d <= .001f && l > .001f) || (d >= .999f && l < .999f))) once(DOOR_N+i, d < .5f ? 1 : .7f);
+        int down_ = geti(r_wow, i, 0) > 0;
+        if (down_ && flown[i] > .4f && live) {
+            float hit = clampf(.12f+sink/2.6f, 0, 1); once(TOUCH_N+i, hit);          /* 2.6 m/s, 500 ft/min: as loud as it gets */
+            if (firstCreak) { once(CREAK, clampf(.15f+sink/2, 0, 1)); firstCreak = 0; }
+        }
+        flown[i] = down_ ? 0 : flown[i]+dt; if (flown[i] > 1.5f) firstCreak = 1;
+    }
+    float firm = fmaxf(hear, .55f*in), small = mixf(mixf(.10f, .6f, open), 1, in);          /* heard through the structure; small sounds in the cabin, from outside */
+    for (int i = ONCE; i < NS; i++) {
+        float g_ = i <= DOOR_R ? .75f*vol*firm : i <= TOUCH_R ? vol*get(r_vg, 1)*firm : i == CREAK ? .8f*vol*small : i <= LATCH_SHUT ? .55f*vc*mixf(.6f, 1, in) : i <= SWITCH_B ? .55f*vc*small : i <= LEVER_B ? .65f*vc*small : .4f*vc*small;
+        set(i, g_*amp[i], i <= TOUCH_R ? mixf(far, mixf(.35f, 1, open), in) : i <= LATCH_SHUT && i > CREAK ? 1 : mixf(mixf(.2f, 1, open), 1, in), pit[i]);
+    }
     set(CABIN_WIND, vw*clampf(.20f*q, 0, .35f)*shut, 1, .85f+ias/600);
     set(CABIN, .36f*ve*turn*mixf(.05f, 1, power)*in*mixf(1, .5f, open), 1, eng/2000);
 
@@ -233,11 +329,12 @@ static float frame(float dt, float t2, int n, void *ref) {
     float o[6] = {-C[0][2], -C[1][2], -C[2][2], C[0][1], C[1][1], C[2][1]};
     p_alListener3f(AL_POSITION, 0, 0, 0); p_alListenerfv(AL_ORIENTATION, o);
     for (int i = 0; i < NS; i++) if (!D[i].flat) {
-        const float *b = D[i].pos; float w[3];
+        const float *b = at[i]; float w[3];
         for (int k = 0; k < 3; k++) w[k] = rel[k]+A[k][0]*(b[0]-cg[0])+A[k][1]*(b[1]-cg[1])+A[k][2]*(b[2]-cg[2]);
         p_alSource3f(src[i], AL_POSITION, w[0], w[1], w[2]);
         if (hasRadius) p_alSourcef(src[i], 0x1031, .45f*sqrtf(w[0]*w[0]+w[1]*w[1]+w[2]*w[2]));
     }
+    for (int i = ONCE; i < NS; i++) if (due[i]) { p_alSourceStop(src[i]); p_alSourcePlay(src[i]); due[i] = 0; }
     return -1;
 }
 static float loop(float a, float b, int c, void *d) {
@@ -277,17 +374,19 @@ static int start(void) {
     for (int i = 0; i < NS; i++) {
         snprintf(file, sizeof file, "%s/sounds/%s", dir, D[i].file);
         if (!loadWav(file, buf[i])) { char m[1500]; snprintf(m, sizeof m, "cannot read %s", file); say(m); continue; }
-        p_alSourcei(src[i], AL_BUFFER, buf[i]); p_alSourcei(src[i], AL_LOOPING, 1); p_alSourcef(src[i], AL_GAIN, 0);
+        p_alSourcei(src[i], AL_BUFFER, buf[i]); p_alSourcei(src[i], AL_LOOPING, i < ONCE); p_alSourcef(src[i], AL_GAIN, 0);
         p_alSourcef(src[i], AL_REFERENCE_DISTANCE, D[i].ref); p_alSourcef(src[i], AL_MAX_DISTANCE, 20000); p_alSourcef(src[i], AL_ROLLOFF_FACTOR, 1);
         if (D[i].flat) p_alSourcei(src[i], AL_SOURCE_RELATIVE, 1);
         if (i == WIND_R || i == TIP_R) p_alSourcef(src[i], AL_SEC_OFFSET, 3.1f);
         if (i == TAIL) p_alSourcef(src[i], AL_SEC_OFFSET, 5.3f);
         if (i == ROLL_L || i == ROLL_R) p_alSourcef(src[i], AL_SEC_OFFSET, i == ROLL_L ? .9f : 1.9f);                      /* so left and right differ */
         if (i == EXHAUST_R) p_alSourcef(src[i], AL_SEC_OFFSET, .030f);
-        p_alSourcePlay(src[i]);
+        if (i < ONCE) p_alSourcePlay(src[i]);
     }
     int e = p_alGetError(); leave();
     if (e) { say("OpenAL error while loading"); }
+    for (int i = 0; i < NS; i++) { for (int k = 0; k < 3; k++) at[i][k] = D[i].pos[k]; amp[i] = 0; pit[i] = 1; due[i] = 0; }
+    memset(wr, 0, sizeof wr); memset(flown, 0, sizeof flown); memset(pressed, 0, sizeof pressed); firstCreak = 0; latched = 1; lastCan = lastVy = 0; age = 0;
     lastDist = lastGear = lastFlap = -1; rate = 0; ready = 1; dogStart(); say("ready"); return 1;
 }
 static void stop(void) {
@@ -302,9 +401,9 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
 #define R(n,s) r_##n = XPLMFindDataRef(s); if (!r_##n) say("missing " s);
     REFS(R)
 #undef R
-    XPLMRegisterFlightLoopCallback(loop, 1, NULL); return 1;
+    garmin(1); XPLMRegisterFlightLoopCallback(loop, 1, NULL); return 1;
 }
-PLUGIN_API void XPluginStop(void) { XPLMUnregisterFlightLoopCallback(loop, NULL); }
+PLUGIN_API void XPluginStop(void) { garmin(0); XPLMUnregisterFlightLoopCallback(loop, NULL); }
 PLUGIN_API int XPluginEnable(void) { if (!start()) stop(); return 1; }
 PLUGIN_API void XPluginDisable(void) { stop(); }
 PLUGIN_API void XPluginReceiveMessage(XPLMPluginID from, int msg, void *p) { (void)from; (void)msg; (void)p; }

@@ -374,10 +374,12 @@ static void aviclick(int down) {
 static int over(float *x, float *y) {                /* is the mouse on the screen of the tablet, and where */
     *x = V(CX); *y = H-V(CY); return !away && !V(EXTERNAL) && *x >= 0 && *x < W && *y >= 0 && *y < H;
 }
+static int taps;          /* counted for the click in DenzySound */
 static void touch(int down) {
     float x, y;
     if (!down) { aviclick(0); return; }
     if (!over(&x, &y)) return;
+    taps++;
     if (avi_on() && y < TOP) { aviclick(1); return; }
     tapx = (int)x; tapy = (int)y; refresh();
 }
@@ -444,7 +446,7 @@ static void own(const char *n, XPLMGetDatai_f g, XPLMSetDatai_f s, XPLMGetDataf_
     dr[ndr++] = XPLMRegisterDataAccessor(n, gf ? xplmType_Float : xplmType_Int, s || sf, g, s, gf, sf, 0, 0, 0, 0, 0, 0, 0, 0, p, p);
 }
 static void tick_next(void) { if (!nl) return; List *l = &L[cur]; for (int i = 0; i < l->n; i++) if (!done(&l->it[i])) { l->it[i].tick = 1; refresh(); return; } if (cur < nl-1) cur++; refresh(); }
-static int onhold(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) { held = !held; if (held) away = 0; } return 1; }
+static int onhold(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) { taps++; held = !held; if (held) away = 0; } return 1; }
 static int onaway(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) { away = !away; held = 0; } return 1; }
 static int onnext(XPLMCommandRef c, XPLMCommandPhase p, void *r) { (void)c; (void)r; if (p == xplm_CommandBegin) tick_next(); return 1; }
 static struct { const char *n, *d; XPLMCommandCallback_f f; XPLMCommandRef r; } K[3] = {{"denzy/tablet/hold", "Tablet: hold it up / put it back", onhold, 0}, {"denzy/tablet/remove", "Tablet: take it out / put it in", onaway, 0}, {"denzy/tablet/check_next", "Tablet: tick the next checklist item", onnext, 0}};
@@ -466,7 +468,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     }
     static int one = 1;
     own("denzy/tablet/working", g_int, 0, 0, 0, &one); own("denzy/ground/walking", g_int, 0, 0, 0, &walk); own("denzy/tablet/away", g_int, s_bool, 0, 0, &away); own("denzy/tablet/page", g_int, s_page, 0, 0, &page);
-    own("denzy/tablet/held", 0, 0, g_flt, 0, &pos); own("denzy/tablet/brightness", 0, 0, g_light, s_bright, 0);
+    own("denzy/tablet/held", 0, 0, g_flt, 0, &pos); own("denzy/tablet/brightness", 0, 0, g_light, s_bright, 0); own("denzy/tablet/taps", g_int, 0, 0, 0, &taps);
     int it = XPLMAppendMenuItem(XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), "Tablet", NULL, 0);
     menu = XPLMCreateMenu("Tablet", XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), it, onmenu, NULL);
     for (long i = 0; i < 3; i++) { K[i].r = XPLMCreateCommand(K[i].n, K[i].d); XPLMRegisterCommandHandler(K[i].r, K[i].f, 1, NULL); XPLMAppendMenuItem(menu, K[i].d+8, (void *)(intptr_t)i, 0); }

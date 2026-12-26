@@ -3,7 +3,7 @@
    python3 blender/make_sounds.py --no-plugin   sounds played by X-Plane itself, for use without the plugin
 Loops are built with circular filters so they repeat without a click.
 Engine and prop are made at REF rpm = _snd_rpm_eng / _snd_rpm_prp in the .acf"""
-import numpy as np, os, sys, wave
+import math, numpy as np, os, sys, wave
 PLUGIN = '--no-plugin' not in sys.argv
 SR = 44100; REF = 2000; CYL = 4; BLADES = 3
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'sounds')
@@ -77,11 +77,12 @@ def motor(name, T, f0, rms, load, seed, rough):
     x = filt(m/m.std()+rough*g, res((240, 2, .8), (620, 3, 1), (1500, 4, .6))); 
     if PLUGIN: save(P3D+os.path.basename(name), x, .16)
     else: save(name, [x, np.roll(x, 60)], rms)
-def oneshot(name, T, hits, rms):
-    rg = np.random.default_rng(5); n = int(T*SR); t = np.arange(n)/SR; x = np.zeros(n)
+def oneshot(name, T, hits, rms, noise=.6, seed=5):
+    # hits: (time, strength, ((Hz, decay s, gain), ...))
+    rg = np.random.default_rng(seed); n = int(T*SR); t = np.arange(n)/SR; x = np.zeros(n)
     for at, a, modes in hits:
         u = np.maximum(t-at, 0); on = t >= at
-        x += on*a*(sum(g*np.sin(2*np.pi*f*u+f)*np.exp(-u/d) for f, d, g in modes)+.6*rg.normal(size=n)*np.exp(-u/.0012))
+        x += on*a*(sum(g*np.sin(2*np.pi*f*u+f)*np.exp(-u/d) for f, d, g in modes)+noise*rg.normal(size=n)*np.exp(-u/.0012))
     x *= np.minimum(1, (T-t)/.004); save(name, x, rms)
 def wind():
     # canopy rush: broad, soft, a touch of slow movement
@@ -105,6 +106,23 @@ def skid():
     rg = np.random.default_rng(37); T = 2; n = T*SR; t = np.arange(n)/SR; sl = filt(rg.normal(size=n), lambda q: (q > .4)*(q < 25)*1.); sl /= sl.std()
     ph = 2*np.pi*760*t+1.6*np.cumsum(sl)/SR*2*np.pi*22; ph += (np.round(ph[-1]/2/np.pi)*2*np.pi-ph[-1])*t/T
     v = filt(rg.normal(size=n), bands((20, -50), (300, -10), (900, 0), (2200, -5), (8000, -24), (20000, -50))); save(P3D+'skid.wav', (sum(a*np.sin(h*ph) for h, a in ((1, 1), (2, .5), (3, .25)))+.9*v/v.std())*(1+.2*sl.clip(-2, 2)), .16)
+def rain():
+    # drops on the canopy: each one rings the thin plexiglass for a moment, over a soft hiss
+    rg = np.random.default_rng(51); T = 6; n = T*SR
+    def side(k):
+        big = pulses(n, rg.uniform(0, T, 420), rg.uniform(.15, 1, 420)**2, .00022); big = filt(big, res((410, 5, .9), (780, 6, 1), (1350, 7, .8), (2300, 7, .5), (3900, 6, .3))); big /= big.std()
+        small = pulses(n, rg.uniform(0, T, 5200), rg.uniform(.1, 1, 5200)**2, .00010); small = filt(small, res((1100, 3, .5), (2600, 4, 1), (5200, 4, .8))); small /= small.std()
+        hiss = filt(rg.normal(size=n), bands((20, -50), (300, -16), (1200, -4), (4000, 0), (9000, -8), (20000, -30))); return .8*big+.7*small+.28*hiss/hiss.std()
+    save(P3D+'rain.wav', [side(0), side(1)], .12)
+    o = [filt(rg.normal(size=n), bands((20, -50), (250, -14), (900, -3), (3000, 0), (8000, -5), (20000, -22))) for _ in range(2)]; save(P3D+'rain_out.wav', o, .09)
+def creak():
+    # the airframe takes the weight: metal and glass fibre slip in little steps, first quickly, then slower
+    rg = np.random.default_rng(57); T = .95; n = int(T*SR); t, a, q = [], [], .015
+    for f0, f1, d, g in ((95, 38, .34, 1), (60, 88, .20, .55)):
+        s = q
+        while q < s+d: u = (q-s)/d; t.append(q); a.append(g*math.sin(math.pi*min(1, u*1.05+.03))**.7*rg.uniform(.6, 1)); q += rg.uniform(.88, 1.12)/(f0+(f1-f0)*u)
+        q += .06
+    x = pulses(n, t, a, .00035); x = filt(x, res((330, 9, 1), (610, 12, .9), (1040, 14, .7), (1720, 12, .45), (2650, 10, .2))); x *= np.minimum(1, (T-np.arange(n)/SR)/.02); save(P3D+'creak.wav', x, .11)
 def horn():
     # reed stall horn
     T = 1; t = np.arange(SR)/SR; x = sum(np.sin(2*np.pi*468*h*t+h)/h**.7 for h in range(1, 10))*(1+.18*np.sin(2*np.pi*31*t)); save('alert/stall.wav', filt(x, res((950, 2, 1), (2100, 3, .8))), .07)
@@ -113,9 +131,20 @@ if __name__ == '__main__':
     if PLUGIN: skid()
     motor('systems/flap.wav', 1.5, 212, .085, .5, 41, .35); motor('systems/gear.wav', 2, 148, .13, .9, 43, .6)
     oneshot('systems/click.wav', .09, [(0, .55, ((2900, .004, 1), (1500, .006, .7))), (.016, 1, ((3500, .005, 1), (2050, .008, .9), (620, .012, .6)))], .030)
+    if PLUGIN:
+        # toggle switch: over the spring, then home
+        oneshot(P3D+'switch.wav', .12, [(0, .35, ((2700, .003, 1), (1350, .005, .7))), (.014, 1, ((3300, .004, 1), (1900, .007, .9), (560, .013, .8)))], .075)
+        oneshot(P3D+'button.wav', .08, [(0, 1, ((1500, .004, 1), (820, .006, .9), (2900, .002, .4)))], .05, .35)
+        oneshot(P3D+'detent.wav', .06, [(0, 1, ((4100, .0022, .7), (2300, .003, 1), (1200, .004, .5)))], .045, .3)
+        oneshot(P3D+'lever.wav', .20, [(0, .4, ((900, .006, 1), (1900, .004, .5))), (.030, 1, ((210, .022, 1), (430, .018, .9), (980, .010, .6), (2100, .005, .4)))], .10)
+        oneshot(P3D+'latch_open.wav', .42, [(0, 1, ((1450, .010, .9), (2700, .008, .7), (520, .020, .8))), (.085, .8, ((310, .030, 1), (690, .020, .8), (1650, .010, .5))), (.19, .3, ((180, .050, 1), (390, .030, .5)))], .11)
+        oneshot(P3D+'latch_shut.wav', .50, [(0, 1, ((88, .060, 1.3), (165, .045, 1), (340, .030, .7), (760, .015, .4))), (.11, .75, ((1300, .012, .9), (2500, .009, .8), (560, .022, .8))), (.15, .4, ((1850, .008, 1), (3100, .005, .6)))], .13)
+        oneshot(P3D+'door.wav', .45, [(0, 1, ((74, .070, 1.2), (138, .050, 1), (255, .035, .8), (520, .018, .5), (1150, .008, .25))), (.045, .30, ((210, .030, 1), (640, .015, .7), (1500, .006, .4)))], .16)
+        oneshot(P3D+'touch.wav', .50, [(0, 1, ((46, .090, 1.3), (81, .070, 1.1), (150, .045, .7), (330, .020, .35))), (.060, .35, ((120, .040, 1), (480, .018, .5), (1300, .008, .25))), (.13, .18, ((95, .050, 1), (700, .012, .4)))], .17, .25)
+        rain(); creak()
     CONTACT = ['contact/'+f for f in ('roll_ground', 'skid_dry_inn', 'skid_dry_out', 'skid_wet_inn', 'skid_wet_out')]
     if PLUGIN:
-        for f in ['engine/engn1_inn', 'engine/engn1_out', 'engine/prop1', 'engine/star1', 'systems/flap', 'systems/gear', 'weather/wind', 'contact/roll_runway']+CONTACT: silent(f+'.wav')
+        for f in ['engine/engn1_inn', 'engine/engn1_out', 'engine/prop1', 'engine/star1', 'systems/flap', 'systems/gear', 'systems/click', 'weather/wind', 'weather/rain', 'contact/roll_runway']+CONTACT: silent(f+'.wav')
     else:
-        for f in CONTACT:                                           # X-Plane's own are used again
+        for f in CONTACT+['weather/rain']:                                           # X-Plane's own are used again
             if os.path.exists(os.path.join(OUT, f+'.wav')): os.remove(os.path.join(OUT, f+'.wav'))
