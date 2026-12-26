@@ -115,3 +115,6 @@ GitHub does all of this for Linux and Windows on every push to main. To make a r
 - In the outside view the tail can look cut off. X-Plane hides anything very close to the camera and this plane is tiny, just move the camera back
 - The autopilot does not control the throttle. Keep about 95kias level and 80kias on approach, it lets go when the stall horn sounds
 - Keep your hands off the yoke while the autopilot is on. It seems to trim against you, and the nose can drop when it disconnects
+
+# License
+MIT, see `LICENSE`. The code from others that draws the rain keeps its own licences, see `plugins/DenzyRain/LICENSES.txt`.
