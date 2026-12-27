@@ -159,6 +159,7 @@ static int parked(void) { return !V(BATT) && !V(BURN) && V(BRAKE) > .5f && V(GS)
 static int isout(int i) { return hand[i] ? hand[i] > 0 : i == PILOT ? !parked() : parked(); }
 static void put(int i, int on) { if (still()) hand[i] = on == (i == PILOT ? !parked() : parked()) ? 0 : on ? 1 : -1; }
 
+static float lim(float v, float m) { return v > m ? m : v < -m ? -m : v; }
 /* ------------------------------------------------------------------ taking them away by clicking on them from outside, also with the WalkAround plugin */
 static const struct { int i; float a[3], b[3], r; } SPOT[] = {     /* feet from the Plane Maker reference point (x right, y up, z aft): a line and how thick it is, see blender/extras.py */
     {CHOCKS, {-2.55f, -1.66f, 5.15f}, {-2.55f, -1.66f, 5.85f}, .30f}, {CHOCKS, {2.55f, -1.66f, 5.15f}, {2.55f, -1.66f, 5.85f}, .30f},
@@ -167,6 +168,7 @@ static const struct { int i; float a[3], b[3], r; } SPOT[] = {     /* feet from 
     {PLUGS, {-.44f, .02f, .18f}, {-.44f, -.60f, .2f}, .18f}, {PLUGS, {.44f, .02f, .18f}, {.44f, -.60f, .2f}, .18f}, {TOWBAR, {0, -1.68f, 1.5f}, {0, -2.0f, -1.75f}, .15f}};
 /* WalkAround stays in the cockpit view and moves the head of the pilot out of the plane */
 static int walk; static int walking(void) { return !V(EXTERNAL) && (fabsf(V(HX)) > .8f || fabsf(V(HZ)-.24f) > 1.5f); }
+#include "looks.h"
 static float view[16], proj[16]; static int seen, point = -1;      /* the camera of the last frame, what the mouse is on */
 static void mul(const float *m, const float *v, float *o) { for (int i = 0; i < 4; i++) o[i] = m[i]*v[0]+m[4+i]*v[1]+m[8+i]*v[2]+m[12+i]*v[3]; }
 static int spot(int mx, int my) {                                  /* what is under the mouse, -1 for nothing */
@@ -356,6 +358,10 @@ static void p_settings(void) {
     if (stab == S_VISUAL) {
         int in = Z[Z_RAIN].r != NULL, ok = in && get(&Z[Z_RAINOK]) > 0, on = get(&Z[Z_RAIN]) > 0;
         if (onoff(46, "Rain drops on the glass", !in ? "plugins/DenzyRain is not installed" : !ok ? "Needs OpenGL, X-Plane is using Vulkan" : "Costs some frame rate while there are drops", on, ok)) set(&Z[Z_RAIN], !on);
+        static const char *N_[NFX][2] = {{"Fog and frost on the glass", "Damp, cold mornings. A warm engine clears it"}, {"Exhaust smoke", "A puff when it starts, more when it is cold"}, {"Dirt and insects", "Builds up as you fly. Rain washes some off"}, {"Scratches in the sun", "Rings of light when you look toward the sun"}};
+        for (int i = 0; i < NFX; i++) if (onoff(118+i*72, N_[i][0], N_[i][1], fx[i], 1)) { fx[i] = !fx[i]; fresh_ = 0; weather(0); }
+        if (tile(SX, 408, 280, 62, "Wash the plane", bugs < .04f && dust < .04f ? "IT IS CLEAN" : "DIRT AND INSECTS OFF", bugs >= .04f || dust >= .04f, TEAL)) { if (still()) { wash(); weather(0); } else note("Stop, and turn the engine off first"); }
+        if (tile(SX+290, 408, 280, 62, "Wipe the glass", fog < .04f && frost < .04f ? "IT IS CLEAR" : "FOG AND FROST OFF", fog >= .04f || frost >= .04f, TEAL)) { wipe(); weather(0); }
     } else if (stab == S_SOUND) {
         static const char *n[6] = {"All", "Engine", "Wind", "Rain", "Gear, wheels", "Clicks"};
         if (!Z[Z_ALL].r) text(TEXT, SX+SW/2, 72, 1, DIM, 0, "plugins/DenzySound is not installed");
@@ -467,7 +473,6 @@ static void cover(void) {
 /* ------------------------------------------------------------------ sun visor and the dancer on the glareshield. Only for looks */
 static Ref TOY[5] = {{"sim/flightmodel/position/R", 0, 0}, {"sim/flightmodel/position/P", 0, 0}, {"sim/flightmodel/forces/g_side", 0, 0}, {"sim/flightmodel/forces/g_nrml", 0, 0}, {"sim/time/paused", 0, 0}};
 static float shadepos, lean, leanv, hips, hipsv, dance, gwas;
-static float lim(float v, float m) { return v > m ? m : v < -m ? -m : v; }
 static void spring(float *x, float *v, float to, float hz, float damp, float dt) { float w = 6.2832f*hz; *v += (w*w*(to-*x)-2*damp*w**v)*dt; *x = lim(*x+*v*dt, 1); if (fabsf(*x) >= 1) *v *= -.3f; }
 static void toys(float dt) {
     shadepos = shade ? fminf(1, shadepos+dt*2.2f) : fmaxf(0, shadepos-dt*2.2f);
@@ -480,7 +485,7 @@ static void toys(float dt) {
     for (int i = 0; i < 4; i++) { spring(&lean, &leanv, to, 1.5f, .10f, dt/4); spring(&hips, &hipsv, swing-to*.5f+lean*.6f, 2.1f, .12f, dt/4); }
 }
 static float loop(float dt, float a, int n, void *u) {
-    (void)a; (void)n; (void)u; static float t; int out = !still();
+    (void)a; (void)n; (void)u; static float t, real; int out = !still(); real = dt;
     for (int i = 0; i < NOUT; i++) if (out) hand[i] = 0;                                 /* on the move: everything away, pilot in */
     float want = held && !V(EXTERNAL); walk = walking(); cam_ext = V(EXTERNAL) > 0;
     if (dt > .1f) dt = .1f;
@@ -489,6 +494,8 @@ static float loop(float dt, float a, int n, void *u) {
     int av = avi_on();
     if (R[AVEN].r || avitab()) { if ((V(AVEN) > 0) != av) SET(AVEN, av); if (av) { SET(AVPW, 1); SET(AVBR, bright); } }
     if (!av) aviclick(0);
+    if (get(&TOY[4]) <= 0) { static float q; if (fresh_ && (settle += real) < 2) q = 0;                        /* a new flight: wait until X-Plane has put the plane down */
+        else if ((q += real) > .2f || fresh_) { weather(fminf(q, 2)); q = 0; } } sunring();
     if ((t += dt) > .25f) { t = 0; cover(); if (!away) refresh(); }
     return -1;
 }
@@ -500,10 +507,11 @@ static void s_out(void *p, int v) { put((int)(intptr_t)p, v > 0); }
 static float g_flt(void *p) { return *(float *)p; }
 static float g_light(void *p) { (void)p; return bright; }
 static void s_bright(void *p, float v) { (void)p; bright = v < .15f ? .15f : v > 1 ? 1 : v; }
-static char prefs[1100]; static float kept; static int kept_hs;             /* brightness and headset are remembered */
+static char prefs[1100]; static char kept[200];                      /* brightness, headset, effects and dirt are remembered */
+static void s_unit(void *p, float v) { *(float *)p = unit(v); }
 static void s_page(void *p, int v) { (void)p; if (v >= 0 && v < NPAGE) { page = v; refresh(); } }
 static void s_bool(void *p, int v) { *(int *)p = v > 0; }
-static XPLMDataRef dr[32]; static int ndr;
+static XPLMDataRef dr[64]; static int ndr;
 static void own(const char *n, XPLMGetDatai_f g, XPLMSetDatai_f s, XPLMGetDataf_f gf, XPLMSetDataf_f sf, void *p) {
     dr[ndr++] = XPLMRegisterDataAccessor(n, gf ? xplmType_Float : xplmType_Int, s || sf, g, s, gf, sf, 0, 0, 0, 0, 0, 0, 0, 0, p, p);
 }
@@ -524,11 +532,13 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     win = NULL; caught = ndr = tex = held = away = sent = cur = page = 0; pos = msgt = 0; avclick = NULL; menu = NULL; seen = 0; point = -1; memset(hand, 0, sizeof hand); memset(shown, 0, sizeof shown); for (int i = 0; i < NREF; i++) R[i].r = NULL;
     for (int i = 0; i < 5; i++) TOY[i].r = NULL;
     taps = stab = headset = 0; for (int i = 0; i < NZ; i++) Z[i].r = NULL;
-    shade = 0; shadepos = lean = leanv = hips = hipsv = dance = gwas = 0;
+    for (int i = 0; i < NL; i++) LR[i].r = NULL;
+    fog = frost = bugs = dust = smoke = warm = glare = 0; wasburn = 1; settle = 0; fresh_ = 1; for (int i = 0; i < NFX; i++) fx[i] = 1;
+    kept[0] = 0; shade = 0; shadepos = lean = leanv = hips = hipsv = dance = gwas = 0;
     char p[1024]; XPLMGetPluginInfo(XPLMGetMyID(), NULL, p, NULL, NULL);          /* <plane>/plugins/DenzyTablet/64/lin.xpl, with \ on Windows */
     for (char *q = p; *q; q++) if (*q == '\\') *q = '/';
     for (int i = 0; i < 4; i++) { char *q = strrchr(p, '/'); if (q) *q = 0; if (i == 1) snprintf(prefs, sizeof prefs, "%s/tablet_prefs.txt", p); }
-    FILE *f = fopen(prefs, "r"); float v; char w[32]; if (f) { while (fscanf(f, "%31s %f", w, &v) == 2) { if (!strcmp(w, "brightness")) s_bright(0, v); if (!strcmp(w, "headset")) headset = v > 0; } fclose(f); } kept = bright; kept_hs = headset;
+    FILE *f = fopen(prefs, "r"); float v; char w[32]; if (f) { while (fscanf(f, "%31s %f", w, &v) == 2) { if (!strcmp(w, "brightness")) s_bright(0, v); if (!strcmp(w, "headset")) headset = v > 0; if (!strcmp(w, "bugs")) bugs = unit(v); if (!strcmp(w, "dust")) dust = unit(v); if (!strncmp(w, "fx", 2) && w[2] >= '0' && w[2] < '0'+NFX) fx[w[2]-'0'] = v > 0; } fclose(f); }
     strncat(p, "/checklists.txt", sizeof p-strlen(p)-1); load_lists(p);
     static char nm[2*NOUT][64];
     for (int i = 0; i < NOUT; i++) {
@@ -539,6 +549,9 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     own("denzy/tablet/working", g_int, 0, 0, 0, &one); own("denzy/ground/walking", g_int, 0, 0, 0, &walk); own("denzy/tablet/away", g_int, s_bool, 0, 0, &away); own("denzy/tablet/page", g_int, s_page, 0, 0, &page);
     own("denzy/tablet/held", 0, 0, g_flt, 0, &pos); own("denzy/tablet/brightness", 0, 0, g_light, s_bright, 0);
     own("denzy/tablet/taps", g_int, 0, 0, 0, &taps); own("denzy/cabin/headset", g_int, s_bool, 0, 0, &headset); own("denzy/cabin/shade", g_int, s_bool, 0, 0, &shade); own("denzy/cabin/shade_pos", 0, 0, g_flt, 0, &shadepos); own("denzy/cabin/hula_lean", 0, 0, g_flt, 0, &lean); own("denzy/cabin/hula_hips", 0, 0, g_flt, 0, &hips);
+    own("denzy/looks/fog", g_int, 0, 0, 0, &fogn); own("denzy/looks/frost", g_int, 0, 0, 0, &frostn); own("denzy/looks/bugs", g_int, 0, 0, 0, &bugsn); own("denzy/looks/dust", g_int, 0, 0, 0, &dustn); own("denzy/looks/smoke", 0, 0, puff, 0, 0);
+    static float *const G[6] = {&glare, &sunx, &suny, &sunz, &sunh, &sunp}; static const char *GN[6] = {"denzy/looks/glare", "denzy/looks/glare_x", "denzy/looks/glare_y", "denzy/looks/glare_z", "denzy/looks/glare_heading", "denzy/looks/glare_pitch"}; for (int i = 0; i < 6; i++) own(GN[i], 0, 0, g_flt, 0, G[i]);
+    own("denzy/looks/fog_amount", 0, 0, g_flt, s_unit, &fog); own("denzy/looks/frost_amount", 0, 0, g_flt, s_unit, &frost); own("denzy/looks/bugs_amount", 0, 0, g_flt, s_unit, &bugs); own("denzy/looks/dust_amount", 0, 0, g_flt, s_unit, &dust); own("denzy/looks/smoke_amount", 0, 0, g_flt, s_unit, &smoke);
     int it = XPLMAppendMenuItem(XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), "Tablet", NULL, 0);
     menu = XPLMCreateMenu("Tablet", XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), it, onmenu, NULL);
     for (long i = 0; i < NK; i++) { K[i].r = XPLMCreateCommand(K[i].n, K[i].d); XPLMRegisterCommandHandler(K[i].r, K[i].f, 1, NULL); if (i < 3) XPLMAppendMenuItem(menu, K[i].d+8, (void *)(intptr_t)i, 0); }
@@ -547,7 +560,8 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
 PLUGIN_API int XPluginEnable(void) { refresh(); XPLMRegisterDrawCallback(onpanel, xplm_Phase_Gauges, 0, NULL); XPLMRegisterFlightLoopCallback(loop, 1, NULL); return 1; }
 PLUGIN_API void XPluginDisable(void) {
     aviclick(0); if (avitab()) SET(AVEN, 0);
-    if (bright != kept || headset != kept_hs) { FILE *f = fopen(prefs, "w"); if (f) { fprintf(f, "brightness %.2f\nheadset %d\n", bright, headset); fclose(f); kept = bright; kept_hs = headset; } }
+    char b[200]; snprintf(b, sizeof b, "brightness %.2f\nheadset %d\nfx0 %d\nfx1 %d\nfx2 %d\nfx3 %d\nbugs %.3f\ndust %.3f\n", bright, headset, fx[0], fx[1], fx[2], fx[3], bugs, dust);
+    if (strcmp(b, kept)) { FILE *f = fopen(prefs, "w"); if (f) { fputs(b, f); fclose(f); strcpy(kept, b); } }
     if (win) { XPLMDestroyWindow(win); win = NULL; }
     XPLMUnregisterDrawCallback(onpanel, xplm_Phase_Gauges, 0, NULL); XPLMUnregisterFlightLoopCallback(loop, NULL);
 }
@@ -557,4 +571,4 @@ PLUGIN_API void XPluginStop(void) {
     ndr = 0;
     if (menu) XPLMDestroyMenu(menu);
 }
-PLUGIN_API void XPluginReceiveMessage(XPLMPluginID f, int m, void *p) { (void)f; (void)m; (void)p; }
+PLUGIN_API void XPluginReceiveMessage(XPLMPluginID f, int m, void *p) { (void)p; if (f == XPLM_PLUGIN_XPLANE && m == XPLM_MSG_AIRPORT_LOADED) { fresh_ = 1; settle = 0; warm = smoke = 0; wasburn = 1; } }

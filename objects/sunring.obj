@@ -1,0 +1,46 @@
+A
+800
+OBJ
+
+TEXTURE sunring.png
+TEXTURE_LIT sunring_LIT.png
+GLOBAL_specular 0.0
+GLOBAL_no_shadow
+POINT_COUNTS 4 0 0 6
+
+VT -0.8000 -0.8000 0.0000 0.000 0.000 1.000 0.0000 0.0000
+VT 0.8000 -0.8000 0.0000 0.000 0.000 1.000 1.0000 0.0000
+VT 0.8000 0.8000 0.0000 0.000 0.000 1.000 1.0000 1.0000
+VT -0.8000 0.8000 0.0000 0.000 0.000 1.000 0.0000 1.0000
+IDX 0
+IDX 2
+IDX 1
+IDX 0
+IDX 3
+IDX 2
+
+ANIM_begin
+ANIM_hide -1 0.01 denzy/looks/glare
+ATTR_light_level 0 1 denzy/looks/glare
+ANIM_trans_begin denzy/looks/glare_x
+ANIM_trans_key -9 -9.000000 0.000000 0.000000
+ANIM_trans_key 9 9.000000 0.000000 0.000000
+ANIM_trans_end
+ANIM_trans_begin denzy/looks/glare_y
+ANIM_trans_key -9 0.000000 -9.000000 0.000000
+ANIM_trans_key 9 0.000000 9.000000 0.000000
+ANIM_trans_end
+ANIM_trans_begin denzy/looks/glare_z
+ANIM_trans_key -9 0.000000 0.000000 -9.000000
+ANIM_trans_key 9 0.000000 0.000000 9.000000
+ANIM_trans_end
+ANIM_rotate_begin 0 1 0 denzy/looks/glare_heading
+ANIM_rotate_key -180 180
+ANIM_rotate_key 180 -180
+ANIM_rotate_end
+ANIM_rotate_begin 1 0 0 denzy/looks/glare_pitch
+ANIM_rotate_key -90 -90
+ANIM_rotate_key 90 90
+ANIM_rotate_end
+TRIS 0 6
+ANIM_end
