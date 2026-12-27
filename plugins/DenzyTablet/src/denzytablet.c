@@ -539,7 +539,7 @@ static float loop(float dt, float a, int n, void *u) {
     float want = held && !V(EXTERNAL); walk = walking(); cam_ext = V(EXTERNAL) > 0;
     if (dt > .1f) dt = .1f;
     pos = want > pos ? fminf(want, pos+dt*2.5f) : fmaxf(want, pos-dt*2.5f); if (cam_ext) pos = 0;
-    toys(dt);
+    toys(dt); head();
     int av = avi_on();
     if (R[AVEN].r || avitab()) { if ((V(AVEN) > 0) != av) SET(AVEN, av); if (av) { SET(AVPW, 1); SET(AVBR, bright); } }
     if (!av) aviclick(0);
@@ -585,6 +585,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     taps = stab = headset = 0; for (int i = 0; i < NZ; i++) Z[i].r = NULL;
     for (int i = 0; i < NL; i++) LR[i].r = NULL;
     for (int i = 0; i < NCB; i++) CB[i].r = NULL;
+    had = out_walking = 0;
     fog = frost = bugs = dust = smoke = warm = glare = 0; planned = 0; wasburn = 1; settle = 0; fresh_ = 1; memset(seen_, 0, sizeof seen_); for (int i = 0; i < NFX; i++) fx[i] = 1;
     kept[0] = 0; shade = 0; shadepos = lean = leanv = hips = hipsv = dance = gwas = 0;
     char p[1024]; XPLMGetPluginInfo(XPLMGetMyID(), NULL, p, NULL, NULL);          /* <plane>/plugins/DenzyTablet/64/lin.xpl, with \ on Windows */

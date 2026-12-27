@@ -74,6 +74,7 @@ The plugin in `plugins/DenzyTablet` draws it. It also does the clicking on chock
 - Or click on them from outside to take them away, in an outside view or on foot with the WalkAround plugin
 - Look the plane over the same way before a flight: click the fuel caps, oil door, tyres, propeller and control surfaces. It says what you find (fuel in that tank, a flat tyre) and ticks the Outside checklist
 - A new flight on the ground starts with the canopy open
+- In the cockpit, moving the view with the arrow keys stops at the glass. WalkAround can still take you outside
 - Cold, damp mornings fog up the glass (with weather set by hand: visibility under about 5 miles, or rain) and frost covers it below zero. A few minutes of warm engine clears it, in mist a little stays until you fly. Or open the canopy for the fog, or tap Wipe the glass on the tablet
 - A cold engine starts with a puff of smoke from both exhausts
 - Flying low in warm weather collects insects, taxiing on dirt or grass collects dust. Rain washes some off, Wash the plane on the tablet all of it
