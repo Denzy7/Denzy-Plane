@@ -14,7 +14,7 @@ static float unit(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 static float toward(float v, float to, float up, float down) { return to > v ? fminf(to, v+up) : fmaxf(to, v-down); }
 static int steps(float v, int n) { return v < .04f ? 0 : (int)fminf(n, 1+floorf(v*n)); }
 static void weather(float dt) {                                    /* a few times a second */
-    int burn = V(BURN) > 0, ground = V(GROUND) > 0, shut = V(CANOPY) < .5f; float oat = V(OAT), dry = oat-(LV(L_DEW)-.0018f*LV(L_ELEV)), sun = LV(L_SUNP), v = V(GS), rain = LV(L_RAIN);
+    int burn = V(BURN) > 0, ground = V(GROUND) > 0, shut = V(CANOPY) < .5f || fresh_; float oat = V(OAT), dry = oat-(LV(L_DEW)-.0018f*LV(L_ELEV)), sun = LV(L_SUNP), v = V(GS), rain = LV(L_RAIN);
     int real = LV(L_REAL) > 0; dry = fminf(dry, rain > .1f ? 2 : 1+(LV(L_VIS)-3000)/1500);     /* mist and rain mean damp air. With weather set by hand X-Plane's dew point is always far too dry */
     if (fresh_) warm = !ground;                                      /* stood there all night, also if X-Plane starts with the engine running */
     warm = unit(warm+(burn ? dt/150 : -dt/900));

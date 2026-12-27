@@ -171,6 +171,7 @@ static const struct { int i; float a[3], b[3], r; } SPOT[] = {     /* feet from 
 static int walk; static int walking(void) { return !V(EXTERNAL) && (fabsf(V(HX)) > .8f || fabsf(V(HZ)-.24f) > 1.5f); }
 #include "looks.h"
 #include "calc.h"
+#include "cabin.h"
 static float view[16], proj[16]; static int seen, point = -1;      /* the camera of the last frame, what the mouse is on */
 static void mul(const float *m, const float *v, float *o) { for (int i = 0; i < 4; i++) o[i] = m[i]*v[0]+m[4+i]*v[1]+m[8+i]*v[2]+m[12+i]*v[3]; }
 static int spot(int mx, int my) {                                  /* what is under the mouse: a cover, or NOUT + something to check. -1 for nothing */
@@ -543,7 +544,7 @@ static float loop(float dt, float a, int n, void *u) {
     if (R[AVEN].r || avitab()) { if ((V(AVEN) > 0) != av) SET(AVEN, av); if (av) { SET(AVPW, 1); SET(AVBR, bright); } }
     if (!av) aviclick(0);
     if (get(&TOY[4]) <= 0) { static float q; if (fresh_ && (settle += real) < 2) q = 0;                        /* a new flight: wait until X-Plane has put the plane down */
-        else if ((q += real) > .2f || fresh_) { weather(fminf(q, 2)); q = 0; } } sunring();
+        else if ((q += real) > .2f || fresh_) { if (fresh_) { weather(fminf(q, 2)); welcome(); } else weather(fminf(q, 2)); q = 0; } } sunring();
     if (!was_still && !out && !V(BATT)) memset(seen_, 0, sizeof seen_);                    /* parked after a flight: look it over again */
     if (out) was_still = 0; else if (!V(BATT)) was_still = 1;
     if ((t += dt) > .25f) { t = 0; cover(); if (!away) refresh(); }
@@ -583,6 +584,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     for (int i = 0; i < 5; i++) TOY[i].r = NULL;
     taps = stab = headset = 0; for (int i = 0; i < NZ; i++) Z[i].r = NULL;
     for (int i = 0; i < NL; i++) LR[i].r = NULL;
+    for (int i = 0; i < NCB; i++) CB[i].r = NULL;
     fog = frost = bugs = dust = smoke = warm = glare = 0; planned = 0; wasburn = 1; settle = 0; fresh_ = 1; memset(seen_, 0, sizeof seen_); for (int i = 0; i < NFX; i++) fx[i] = 1;
     kept[0] = 0; shade = 0; shadepos = lean = leanv = hips = hipsv = dance = gwas = 0;
     char p[1024]; XPLMGetPluginInfo(XPLMGetMyID(), NULL, p, NULL, NULL);          /* <plane>/plugins/DenzyTablet/64/lin.xpl, with \ on Windows */
