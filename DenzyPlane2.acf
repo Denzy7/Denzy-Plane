@@ -18041,7 +18041,7 @@ P _prop/0/_des_kts_acf 130.0
 P _prop/0/_des_rpm_prp 2600.0
 P _prop/0/_max_AOA_deg 90.0
 P _prop/0/_max_pitch 45.0
-P _prop/0/_min_pitch 12.0
+P _prop/0/_min_pitch 22.0
 P _prop/0/_num_blades 3.0
 P _prop/0/_prop_clutch_EQ 0
 P _prop/0/_prop_dir 1.0
@@ -23464,8 +23464,8 @@ P acf/_hyd_prop_pump_0123/6 0
 P acf/_hyd_prop_pump_0123/7 0
 P acf/_hyd_prop_pump_0123/count 8
 P acf/_hyd_rat_pump_0123 0
-P acf/_idle_rat/0 1.15
-P acf/_idle_rat/1 1.15
+P acf/_idle_rat/0 1.5
+P acf/_idle_rat/1 1.5
 P acf/_idle_rat/count 2
 P acf/_incidence_with_flaps 0
 P acf/_inlet_compression_efficiency 0.850000024

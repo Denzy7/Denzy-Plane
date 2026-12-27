@@ -22,11 +22,11 @@ Charts and tables: [docs/DenzyPlane2_performance.pdf](docs/DenzyPlane2_performan
 - Climb at 95kias
 - Cruise at 8500ft, prop full forward, 698 lb: 122ktas (107kias) at 70% throttle, 144ktas (127kias) at 80%, 166ktas (146kias) at full throttle. Below 70% it can't hold that height
 - Trim: flies level near zero trim at about 120kias with a 228 lb pilot. Slower needs some nose up, full throttle needs nose down
-- With full flaps, approach at 80kias. Keep a little power on until just above the runway, it sinks fast at idle
+- With full flaps, approach at 80kias. Keep a little power on until just above the runway. At idle it sinks about 1100 ft/min
 - Stalls at 65kias clean (horn at 72, the right wing drops) and 62kias with gear and full flaps (horn at 63, it just sinks). Measured at 660 lb, add 3kt at 720 lb
 - Let go of the stick when it stalls: it flies again after 400ft or so. Hold it back and it rolls upside down, that costs up to 850ft
 - Going around: get the flaps and gear up early, it barely climbs with everything down
-- Engine out: glide at 80kias, 6.7 to 1 (about 1 nm for every 900ft). 90kias costs little and is safer in turns. Leave the gear up until you have the runway made, and the flaps until last. The prop stops at about 80kias. Then hold START with BATT on, it runs again after a second or so, or dive to 115kias, that costs about 600ft
+- Engine out: glide at 80kias, about 7 to 1 (about 1 nm for every 900ft). 90kias costs little and is safer in turns. Leave the gear up until you have the runway made, and the flaps until last. The prop stops at about 80kias. Then hold START with BATT on, it runs again after a second or so, or dive to 115kias, that costs about 700ft
 - Engine out after takeoff: nose down at once. Below 1200ft above the ground land ahead. Above that you can turn back: 45 degrees of bank at 90kias takes 950ft, without lining up with the runway. Never bank hard below 85kias, it stalls and rolls over
 - Landing without the engine: 88kias down to 75ft, then raise the nose smoothly. It touches down about 2300ft past the threshold and stops within 1000ft more
 - Crosswind: landed with up to 20kt across and took off with 15kt. Touch down with a little bank into the wind and the nose straight
