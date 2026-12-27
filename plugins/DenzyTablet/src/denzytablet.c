@@ -171,18 +171,22 @@ static int walk; static int walking(void) { return !V(EXTERNAL) && (fabsf(V(HX))
 #include "looks.h"
 static float view[16], proj[16]; static int seen, point = -1;      /* the camera of the last frame, what the mouse is on */
 static void mul(const float *m, const float *v, float *o) { for (int i = 0; i < 4; i++) o[i] = m[i]*v[0]+m[4+i]*v[1]+m[8+i]*v[2]+m[12+i]*v[3]; }
-static int spot(int mx, int my) {                                  /* what is under the mouse, -1 for nothing */
+static int spot(int mx, int my) {                                  /* what is under the mouse: a cover, or NOUT + something to check. -1 for nothing */
     if (!seen || !(V(EXTERNAL) || walking()) || !still()) return -1;
-    int l, t, r, b, best = -1; float near_ = 1, ct = cosf(V(THE)*.0174533f), st = sinf(V(THE)*.0174533f), cp = cosf(V(PHI)*.0174533f), sp = sinf(V(PHI)*.0174533f), cs = cosf(V(PSI)*.0174533f), ss = sinf(V(PSI)*.0174533f);
+    int l, t, r, b, best = -1, ns = sizeof SPOT/sizeof *SPOT; float near_ = 1, ct = cosf(V(THE)*.0174533f), st = sinf(V(THE)*.0174533f), cp = cosf(V(PHI)*.0174533f), sp = sinf(V(PHI)*.0174533f), cs = cosf(V(PSI)*.0174533f), ss = sinf(V(PSI)*.0174533f);
     XPLMGetScreenBoundsGlobal(&l, &t, &r, &b);
-    for (unsigned k = 0; k < sizeof SPOT/sizeof *SPOT; k++) if (isout(SPOT[k].i)) for (int j = 0; j <= 12; j++) {
-        float p[3], w[4], e[4], c[4]; for (int i = 0; i < 3; i++) p[i] = SPOT[k].a[i]+(SPOT[k].b[i]-SPOT[k].a[i])*j/12;
-        p[1] -= V(CGY); p[2] -= V(CGZ); for (int i = 0; i < 3; i++) p[i] *= .3048f;
-        float x = p[0]*cp+p[1]*sp, y = p[1]*cp-p[0]*sp, y2 = y*ct-p[2]*st, z = y*st+p[2]*ct;                 /* roll, pitch, heading */
-        w[0] = V(LX)+x*cs-z*ss; w[1] = V(LY)+y2; w[2] = V(LZ)+x*ss+z*cs; w[3] = 1;
-        mul(view, w, e); mul(proj, e, c); if (c[3] < .1f || c[3] > 40) continue;
-        float sx = l+(c[0]/c[3]+1)*.5f*(r-l), sy = b+(c[1]/c[3]+1)*.5f*(t-b), size = SPOT[k].r*.3048f*proj[0]/c[3]*.5f*(r-l), d = hypotf(sx-mx, sy-my)/fmaxf(size, 12);
-        if (d < near_) { near_ = d; best = SPOT[k].i; }
+    for (int k = 0; k < ns+NLOOK; k++) {
+        const float *A = k < ns ? SPOT[k].a : LOOK[k-ns].a, *B = k < ns ? SPOT[k].b : LOOK[k-ns].b, R_ = k < ns ? SPOT[k].r : LOOK[k-ns].r; int id = k < ns ? SPOT[k].i : NOUT+k-ns;
+        if ((k < ns && !isout(id)) || (k == ns && best >= 0)) { if (k < ns) continue; break; }      /* covers go first */
+        for (int j = 0; j <= 12; j++) {
+            float p[3], w[4], e[4], c[4]; for (int i = 0; i < 3; i++) p[i] = A[i]+(B[i]-A[i])*j/12;
+            p[1] -= V(CGY); p[2] -= V(CGZ); for (int i = 0; i < 3; i++) p[i] *= .3048f;
+            float x = p[0]*cp+p[1]*sp, y = p[1]*cp-p[0]*sp, y2 = y*ct-p[2]*st, z = y*st+p[2]*ct;                 /* roll, pitch, heading */
+            w[0] = V(LX)+x*cs-z*ss; w[1] = V(LY)+y2; w[2] = V(LZ)+x*ss+z*cs; w[3] = 1;
+            mul(view, w, e); mul(proj, e, c); if (c[3] < .1f || c[3] > (k < ns ? 40 : 15)) continue;
+            float sx = l+(c[0]/c[3]+1)*.5f*(r-l), sy = b+(c[1]/c[3]+1)*.5f*(t-b), size = R_*.3048f*proj[0]/c[3]*.5f*(r-l), d = hypotf(sx-mx, sy-my)/fmaxf(size, k < ns ? 12 : 9);
+            if (d < near_) { near_ = d; best = id; }
+        }
     }
     return best;
 }
@@ -443,12 +447,12 @@ static void w_draw(XPLMWindowID w, void *r) {
     if (!vm || !pm) return;
     XPLMGetDatavf(vm, view, 0, 16); XPLMGetDatavf(pm, proj, 0, 16); seen = 1; XPLMGetMouseLocationGlobal(&x, &y);
     if ((point = spot(x, y)) < 0) return;
-    char s[64]; float c[] = {1, 1, 1}; snprintf(s, sizeof s, "%s: click to remove", ONAME[point]); int n = (int)XPLMMeasureString(xplmFont_Proportional, s, (int)strlen(s));
+    char s[80]; float c[] = {1, 1, 1}; if (point < NOUT) snprintf(s, sizeof s, "%s: click to remove", ONAME[point]); else found(point-NOUT, s, sizeof s); int n = (int)XPLMMeasureString(xplmFont_Proportional, s, (int)strlen(s));
     XPLMDrawTranslucentDarkBox(x+14, y+20, x+26+n, y+2); XPLMDrawString(c, x+20, y+7, s, NULL, xplmFont_Proportional);
 }
 static int w_click(XPLMWindowID w, int mx, int my, XPLMMouseStatus s, void *r) {
     (void)w; (void)r; float x, y; int i;
-    if (s == xplm_MouseDown && (i = spot(mx, my)) >= 0) { put(i, 0); caught = 2; return 1; }
+    if (s == xplm_MouseDown && (i = spot(mx, my)) >= 0) { if (i < NOUT) put(i, 0); else { seen_[i-NOUT] = 1; taps++; } caught = 2; return 1; }
     if (s == xplm_MouseUp && caught == 2) { caught = 0; return 1; }
     if (s == xplm_MouseDown) { caught = over(&x, &y); if (caught) touch(1); }
     else if (s == xplm_MouseUp && caught) { touch(0); caught = 0; return 1; }
@@ -485,7 +489,7 @@ static void toys(float dt) {
     for (int i = 0; i < 4; i++) { spring(&lean, &leanv, to, 1.5f, .10f, dt/4); spring(&hips, &hipsv, swing-to*.5f+lean*.6f, 2.1f, .12f, dt/4); }
 }
 static float loop(float dt, float a, int n, void *u) {
-    (void)a; (void)n; (void)u; static float t, real; int out = !still(); real = dt;
+    (void)a; (void)n; (void)u; static float t, real; static int was_still = 1; int out = !still(); real = dt;
     for (int i = 0; i < NOUT; i++) if (out) hand[i] = 0;                                 /* on the move: everything away, pilot in */
     float want = held && !V(EXTERNAL); walk = walking(); cam_ext = V(EXTERNAL) > 0;
     if (dt > .1f) dt = .1f;
@@ -496,6 +500,8 @@ static float loop(float dt, float a, int n, void *u) {
     if (!av) aviclick(0);
     if (get(&TOY[4]) <= 0) { static float q; if (fresh_ && (settle += real) < 2) q = 0;                        /* a new flight: wait until X-Plane has put the plane down */
         else if ((q += real) > .2f || fresh_) { weather(fminf(q, 2)); q = 0; } } sunring();
+    if (!was_still && !out && !V(BATT)) memset(seen_, 0, sizeof seen_);                    /* parked after a flight: look it over again */
+    if (out) was_still = 0; else if (!V(BATT)) was_still = 1;
     if ((t += dt) > .25f) { t = 0; cover(); if (!away) refresh(); }
     return -1;
 }
@@ -533,7 +539,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     for (int i = 0; i < 5; i++) TOY[i].r = NULL;
     taps = stab = headset = 0; for (int i = 0; i < NZ; i++) Z[i].r = NULL;
     for (int i = 0; i < NL; i++) LR[i].r = NULL;
-    fog = frost = bugs = dust = smoke = warm = glare = 0; wasburn = 1; settle = 0; fresh_ = 1; for (int i = 0; i < NFX; i++) fx[i] = 1;
+    fog = frost = bugs = dust = smoke = warm = glare = 0; wasburn = 1; settle = 0; fresh_ = 1; memset(seen_, 0, sizeof seen_); for (int i = 0; i < NFX; i++) fx[i] = 1;
     kept[0] = 0; shade = 0; shadepos = lean = leanv = hips = hipsv = dance = gwas = 0;
     char p[1024]; XPLMGetPluginInfo(XPLMGetMyID(), NULL, p, NULL, NULL);          /* <plane>/plugins/DenzyTablet/64/lin.xpl, with \ on Windows */
     for (char *q = p; *q; q++) if (*q == '\\') *q = '/';
@@ -552,6 +558,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     own("denzy/looks/fog", g_int, 0, 0, 0, &fogn); own("denzy/looks/frost", g_int, 0, 0, 0, &frostn); own("denzy/looks/bugs", g_int, 0, 0, 0, &bugsn); own("denzy/looks/dust", g_int, 0, 0, 0, &dustn); own("denzy/looks/smoke", 0, 0, puff, 0, 0);
     static float *const G[6] = {&glare, &sunx, &suny, &sunz, &sunh, &sunp}; static const char *GN[6] = {"denzy/looks/glare", "denzy/looks/glare_x", "denzy/looks/glare_y", "denzy/looks/glare_z", "denzy/looks/glare_heading", "denzy/looks/glare_pitch"}; for (int i = 0; i < 6; i++) own(GN[i], 0, 0, g_flt, 0, G[i]);
     own("denzy/looks/fog_amount", 0, 0, g_flt, s_unit, &fog); own("denzy/looks/frost_amount", 0, 0, g_flt, s_unit, &frost); own("denzy/looks/bugs_amount", 0, 0, g_flt, s_unit, &bugs); own("denzy/looks/dust_amount", 0, 0, g_flt, s_unit, &dust); own("denzy/looks/smoke_amount", 0, 0, g_flt, s_unit, &smoke);
+    static char wn[NWALK][32]; for (int i = 0; i < NWALK; i++) { snprintf(wn[i], 32, "denzy/walkaround/%s", WREF[i]); own(wn[i], g_walk, 0, 0, 0, (void *)(intptr_t)i); }
     int it = XPLMAppendMenuItem(XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), "Tablet", NULL, 0);
     menu = XPLMCreateMenu("Tablet", XPLMFindAircraftMenu() ? XPLMFindAircraftMenu() : XPLMFindPluginsMenu(), it, onmenu, NULL);
     for (long i = 0; i < NK; i++) { K[i].r = XPLMCreateCommand(K[i].n, K[i].d); XPLMRegisterCommandHandler(K[i].r, K[i].f, 1, NULL); if (i < 3) XPLMAppendMenuItem(menu, K[i].d+8, (void *)(intptr_t)i, 0); }
@@ -571,4 +578,4 @@ PLUGIN_API void XPluginStop(void) {
     ndr = 0;
     if (menu) XPLMDestroyMenu(menu);
 }
-PLUGIN_API void XPluginReceiveMessage(XPLMPluginID f, int m, void *p) { (void)p; if (f == XPLM_PLUGIN_XPLANE && m == XPLM_MSG_AIRPORT_LOADED) { fresh_ = 1; settle = 0; warm = smoke = 0; wasburn = 1; } }
+PLUGIN_API void XPluginReceiveMessage(XPLMPluginID f, int m, void *p) { (void)p; if (f == XPLM_PLUGIN_XPLANE && m == XPLM_MSG_AIRPORT_LOADED) { fresh_ = 1; settle = 0; warm = smoke = 0; wasburn = 1; memset(seen_, 0, sizeof seen_); } }

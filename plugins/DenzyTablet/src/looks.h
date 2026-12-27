@@ -1,12 +1,13 @@
-/* What cold, damp, sun, dust and insects do to the plane. Only for looks: nothing here touches how it flies.
+/* What cold, damp, sun, dust and insects do to the plane, and looking it over before a flight. Only for looks: nothing here touches how it flies.
    blender/weather.py makes the 3D parts that show these numbers */
 enum { FX_FOG, FX_SMOKE, FX_DIRT, FX_GLARE, NFX };
 static int fx[NFX] = {1, 1, 1, 1};                                  /* switched on the tablet, remembered */
 static float fog, frost, bugs, dust, smoke, warm, glare, settle, sunx, suny, sunz, sunh, sunp; static int fogn, frostn, bugsn, dustn, wasburn, fresh_;
-enum { L_DEW, L_ELEV, L_AGL, L_RAIN, L_SUNP, L_SUNH, L_ROUGH, L_GRASS, L_HY, L_COV0, L_COV1, L_COV2, L_BASE0, L_BASE1, L_BASE2, L_REAL, L_VIS, NL };
+enum { L_DEW, L_ELEV, L_AGL, L_RAIN, L_SUNP, L_SUNH, L_ROUGH, L_GRASS, L_HY, L_COV0, L_COV1, L_COV2, L_BASE0, L_BASE1, L_BASE2, L_FUEL0, L_FUEL1, L_OIL, L_TYRE0, L_TYRE1, L_TYRE2, L_REAL, L_VIS, NL };
 static Ref LR[NL] = {{"sim/weather/dewpoi_sealevel_c", 0, 0}, {"sim/flightmodel/position/elevation", 0, 0}, {"sim/flightmodel/position/y_agl", 0, 0}, {"sim/weather/rain_percent", 0, 0}, {"sim/graphics/scenery/sun_pitch_degrees", 0, 0}, {"sim/graphics/scenery/sun_heading_degrees", 0, 0},
     {"sim/flightmodel2/gear/on_noisy[1]", 0, 0}, {"sim/flightmodel2/gear/on_grass[1]", 0, 0}, {"sim/graphics/view/pilots_head_y", 0, 0}, {"sim/weather/cloud_coverage[0]", 0, 0}, {"sim/weather/cloud_coverage[1]", 0, 0}, {"sim/weather/cloud_coverage[2]", 0, 0},
-    {"sim/weather/cloud_base_msl_m[0]", 0, 0}, {"sim/weather/cloud_base_msl_m[1]", 0, 0}, {"sim/weather/cloud_base_msl_m[2]", 0, 0},
+    {"sim/weather/cloud_base_msl_m[0]", 0, 0}, {"sim/weather/cloud_base_msl_m[1]", 0, 0}, {"sim/weather/cloud_base_msl_m[2]", 0, 0}, {"sim/flightmodel/weight/m_fuel[0]", 0, 0}, {"sim/flightmodel/weight/m_fuel[1]", 0, 0}, {C2 "engine/indicators/oil_quantity_ratio[0]", 0, 0},
+    {"sim/operation/failures/rel_tire1", 0, 0}, {"sim/operation/failures/rel_tire2", 0, 0}, {"sim/operation/failures/rel_tire3", 0, 0},
     {"sim/weather/use_real_weather_bool", 0, 0}, {"sim/weather/visibility_reported_m", 0, 0}};
 #define LV(i) get(&LR[i])
 static float unit(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -39,4 +40,27 @@ static void sunring(void) {
     float a = unit(LV(L_SUNP)/4+.4f)*unit((LV(L_VIS)-3000)/12000); for (int i = 0; i < 3; i++) if (LV(L_COV0+i) >= 5 && LV(L_BASE0+i) > LV(L_ELEV)) a = 0;
     glare = !fx[FX_GLARE] || V(EXTERNAL) || walking() ? 0 : a; if (glare <= 0) return;
     sunx = V(HX)+1.3f*d[0]; suny = LV(L_HY)+V(CGY)*.3048f+1.3f*d[1]; sunz = V(HZ)+V(CGZ)*.3048f+1.3f*d[2]; sunh = atan2f(d[0], -d[2])*57.29578f; sunp = asinf(lim(d[1], 1))*57.29578f;
+}
+/* ------------------------------------------------------------------ looking it over: click on it from outside */
+enum { W_FUEL, W_OIL, W_TYRES, W_PROP, W_CONTROLS, NWALK };
+static const char *WREF[NWALK] = {"fuel", "oil", "tyres", "prop", "controls"};
+static const struct { int k; float a[3], b[3], r; const char *n; int d; } LOOK[] = {
+    {W_FUEL, {-3, -.30f, 4.55f}, {-3, -.30f, 4.56f}, .14f, "Left fuel cap", 0}, {W_FUEL, {3, -.30f, 4.55f}, {3, -.30f, 4.56f}, .14f, "Right fuel cap", 1}, {W_OIL, {.24f, .30f, 1.08f}, {.24f, .30f, 1.22f}, .13f, "Oil", 0},
+    {W_TYRES, {0, -1.55f, 1.65f}, {0, -1.55f, 1.69f}, .22f, "Nose tyre", 0}, {W_TYRES, {-2.55f, -1.45f, 5.5f}, {-2.55f, -1.45f, 5.51f}, .22f, "Left tyre", 1}, {W_TYRES, {2.55f, -1.45f, 5.5f}, {2.55f, -1.45f, 5.51f}, .22f, "Right tyre", 2},
+    {W_PROP, {0, -.05f, -.55f}, {0, -.05f, -.35f}, .30f, "Propeller", 0}, {W_CONTROLS, {-6.3f, -.14f, 5.25f}, {-5.0f, -.24f, 5.45f}, .16f, "Left aileron", 0}, {W_CONTROLS, {6.3f, -.14f, 5.25f}, {5.0f, -.24f, 5.45f}, .16f, "Right aileron", 0},
+    {W_CONTROLS, {-2.5f, .1f, 11.2f}, {2.5f, .1f, 11.2f}, .16f, "Elevator", 0}, {W_CONTROLS, {0, .9f, 11.3f}, {0, 2.6f, 11.5f}, .18f, "Rudder", 0}};
+#define NLOOK (int)(sizeof LOOK/sizeof *LOOK)
+static int seen_[sizeof LOOK/sizeof *LOOK];
+static int walked(int k) { for (int i = 0; i < NLOOK; i++) if (LOOK[i].k == k && !seen_[i]) return 0; return 1; }
+static int g_walk(void *p) { return walked((int)(intptr_t)p); }
+static void found(int i, char *s, int n) {
+    const char *w = LOOK[i].n; int d = LOOK[i].d;
+    switch (!seen_[i] ? -1 : LOOK[i].k) {
+        case W_FUEL: { float g = LV(L_FUEL0+d)/2.72f; snprintf(s, n, g < .5f ? "%s: empty" : "%s: %.1f gal, no water in it", w, g); break; }
+        case W_OIL: { float q = LV(L_OIL); snprintf(s, n, q < .5f ? "%s: low, %d%%" : "%s: %d%%, good", w, (int)lroundf(100*q)); break; }
+        case W_TYRES: snprintf(s, n, LV(L_TYRE0+d) > 5.5f ? "%s: FLAT" : "%s: hard, good tread", w); break;
+        case W_PROP: snprintf(s, n, "%s: no nicks, nothing loose", w); break;
+        case W_CONTROLS: snprintf(s, n, "%s: hinges and rods good", w); break;
+        default: snprintf(s, n, "%s: click to check", w);
+    }
 }

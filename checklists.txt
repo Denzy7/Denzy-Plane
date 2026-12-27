@@ -9,8 +9,11 @@ sw_item:Tie-downs|REMOVED:denzy/ground/tiedowns:0
 sw_item:Pitot cover|REMOVED:denzy/ground/pitot_cover:0
 sw_item:Inlet plugs|REMOVED:denzy/ground/inlet_plugs:0
 sw_item:Tow bar|REMOVED:denzy/ground/towbar:0
-sw_item:Fuel|ENOUGH FOR THE TRIP
-sw_item:Flight controls|FREE
+sw_item:Fuel caps, fuel|CLICK ON THEM:denzy/walkaround/fuel:1
+sw_item:Oil|CLICK ON IT:denzy/walkaround/oil:1
+sw_item:Tyres|CLICK ON THEM:denzy/walkaround/tyres:1
+sw_item:Propeller|CLICK ON IT:denzy/walkaround/prop:1
+sw_item:Rudder, tail, ailerons|CLICK ON THEM:denzy/walkaround/controls:1
 
 sw_checklist:Before start
 sw_item:Parking brake|SET:sim/cockpit2/controls/parking_brake_ratio:>0.5
