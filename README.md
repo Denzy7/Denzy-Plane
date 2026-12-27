@@ -14,6 +14,8 @@ On a Mac there is no tablet and almost no sound, unless you build the plugins yo
 
 Flies like a small homebuilt (think BD-5): 70 hp, 410 lb empty, 720 lb max
 
+Charts and tables: [docs/DenzyPlane2_performance.pdf](docs/DenzyPlane2_performance.pdf)
+
 - Start: BATT, ALT, AVION and FUEL P on, fuel selector BOTH, mixture and prop forward, throttle open a little,
   ignition key to BOTH, then hold the red START button. CTRL+E still works too
 - With 1 notch of flaps, start raising the nose at 68kias. Lifts off around 80kias after 2550ft, 3400ft to clear 50ft (675 lb, 5300ft elevation)
