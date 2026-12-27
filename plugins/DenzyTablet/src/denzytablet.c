@@ -136,7 +136,7 @@ static void set(Ref *r, float v) {
 static void run(const char *c) { XPLMCommandRef q = XPLMFindCommand(c); if (q) XPLMCommandOnce(q); }
 #define C2 "sim/cockpit2/"
 #define A2 C2 "engine/actuators/"
-enum { BATT, ALT_, AVI, PUMP, NAV, BCN, STRB, PITOT, LAND, TAXI, CANOPY, BRAKE, FLAP, GEAR, FUELSEL, DIM0, DIM1, FLOOD, BURN, GS, EXTERNAL, GROUND, IAS, ALTFT, VVI, HDG, TAS, OAT, WDIR, WSPD, FUELKG, FF, MASS, RPM, THR, TIME, CX, CY, AVEN, AVBR, AVPW, RENDER, LX, LY, LZ, THE, PHI, PSI, CGY, CGZ, HX, HZ, NREF };
+enum { BATT, ALT_, AVI, PUMP, NAV, BCN, STRB, PITOT, LAND, TAXI, CANOPY, BRAKE, FLAP, GEAR, FUELSEL, DIM0, DIM1, FLOOD, BURN, GS, EXTERNAL, GROUND, IAS, ALTFT, VVI, HDG, TAS, OAT, WDIR, WSPD, FUELKG, FF, MASS, RPM, THR, TIME, CX, CY, AVEN, AVBR, AVPW, RENDER, LX, LY, LZ, THE, PHI, PSI, CGY, CGZ, HX, HZ, ELEVM, WXDIR, WXSPD, NREF };
 static Ref R[NREF] = {{C2 "electrical/battery_on[0]", 0, 0}, {C2 "electrical/generator_on[0]", 0, 0}, {C2 "switches/avionics_power_on", 0, 0}, {A2 "fuel_pump_on[0]", 0, 0}, {C2 "switches/navigation_lights_on", 0, 0},
     {C2 "switches/beacon_on", 0, 0}, {C2 "switches/strobe_lights_on", 0, 0}, {C2 "ice/ice_pitot_heat_on_pilot", 0, 0}, {C2 "switches/landing_lights_on", 0, 0}, {C2 "switches/taxi_light_on", 0, 0}, {C2 "switches/canopy_open", 0, 0},
     {C2 "controls/parking_brake_ratio", 0, 0}, {C2 "controls/flap_ratio", 0, 0}, {C2 "controls/gear_handle_down", 0, 0}, {C2 "fuel/fuel_tank_selector", 0, 0}, {C2 "switches/instrument_brightness_ratio[0]", 0, 0},
@@ -146,7 +146,8 @@ static Ref R[NREF] = {{C2 "electrical/battery_on[0]", 0, 0}, {C2 "electrical/gen
     {"sim/flightmodel/weight/m_fuel_total", 0, 0}, {C2 "engine/indicators/fuel_flow_kg_sec[0]", 0, 0}, {"sim/flightmodel/weight/m_total", 0, 0}, {C2 "engine/indicators/engine_speed_rpm[0]", 0, 0}, {A2 "throttle_ratio[0]", 0, 0},
     {"sim/time/local_time_sec", 0, 0}, {"sim/graphics/view/click_3d_x_pixels", 0, 0}, {"sim/graphics/view/click_3d_y_pixels", 0, 0}, {"avitab/panel_enabled", 0, 0}, {"avitab/brightness", 0, 0}, {"avitab/panel_powered", 0, 0}, {"sim/graphics/view/panel_render_type", 0, 0},
     {"sim/flightmodel/position/local_x", 0, 0}, {"sim/flightmodel/position/local_y", 0, 0}, {"sim/flightmodel/position/local_z", 0, 0}, {"sim/flightmodel/position/theta", 0, 0}, {"sim/flightmodel/position/phi", 0, 0}, {"sim/flightmodel/position/psi", 0, 0},
-    {"sim/aircraft/weight/acf_cgY_original", 0, 0}, {"sim/aircraft/weight/acf_cgZ_original", 0, 0}, {"sim/graphics/view/pilots_head_x", 0, 0}, {"sim/graphics/view/pilots_head_z", 0, 0}};
+    {"sim/aircraft/weight/acf_cgY_original", 0, 0}, {"sim/aircraft/weight/acf_cgZ_original", 0, 0}, {"sim/graphics/view/pilots_head_x", 0, 0}, {"sim/graphics/view/pilots_head_z", 0, 0},
+    {"sim/flightmodel/position/elevation", 0, 0}, {"sim/weather/wind_direction_degt", 0, 0}, {"sim/weather/wind_speed_kt", 0, 0}};
 #define V(i) get(&R[i])
 #define SET(i,v) set(&R[i], v)
 
@@ -169,6 +170,7 @@ static const struct { int i; float a[3], b[3], r; } SPOT[] = {     /* feet from 
 /* WalkAround stays in the cockpit view and moves the head of the pilot out of the plane */
 static int walk; static int walking(void) { return !V(EXTERNAL) && (fabsf(V(HX)) > .8f || fabsf(V(HZ)-.24f) > 1.5f); }
 #include "looks.h"
+#include "calc.h"
 static float view[16], proj[16]; static int seen, point = -1;      /* the camera of the last frame, what the mouse is on */
 static void mul(const float *m, const float *v, float *o) { for (int i = 0; i < 4; i++) o[i] = m[i]*v[0]+m[4+i]*v[1]+m[8+i]*v[2]+m[12+i]*v[3]; }
 static int spot(int mx, int my) {                                  /* what is under the mouse: a cover, or NOUT + something to check. -1 for nothing */
@@ -227,7 +229,7 @@ static int left(List *l) { int n = 0; for (int k = 0; k < l->n; k++) n += !done(
 /* ------------------------------------------------------------------ pages */
 static int headset;                                    /* worn: 1, on its hook: 0 */
 static int shade;                                      /* sun visor down */
-enum { CHECK, PLANE, OUTSIDE, DATA, AVITAB, SETTINGS, NPAGE };
+enum { CHECK, PLANE, OUTSIDE, DATA, CALC, AVITAB, SETTINGS, NPAGE };
 static int page = CHECK, tapx = -1, tapy = -1, held, away; static float pos, bright = .8f, msgt; static char msg[80];
 static int avitab(void) { return XPLMFindPluginBySignature("org.solhost.folko.avitab") != XPLM_NO_PLUGIN_ID; }
 static void note(const char *m) { snprintf(msg, sizeof msg, "%s", m); msgt = XPLMGetElapsedTime()+4; }
@@ -335,9 +337,51 @@ static void p_data(void) {
     }
     rrect(10, 384, 474, 88, 10, CARD); textf(TEXT, 26, 408, 0, INK, "Wind %03d\302\260 at %d kt", (int)lroundf(V(WDIR)+360) % 360, (int)lroundf(V(WSPD)));
     textf(TEXT, 26, 446, 0, INK, "Outside %d\302\260C", (int)lroundf(V(OAT))); textf(TEXT, 470, 408, 2, INK, "%d ktas", (int)lroundf(V(TAS)*1.944f)); textf(TEXT, 470, 446, 2, INK, "%d rpm", (int)lroundf(V(RPM)/10)*10);
-    static const char *S[10][2] = {{"Raise the nose", "68"}, {"Climb", "95"}, {"Cruise 65%", "114"}, {"Approach", "80"}, {"Stall, clean", "65"}, {"Stall, flaps", "62"}, {"Flaps, max", "100"}, {"Gear, max", "120"}, {"Never above", "190"}, {"Weight, max", "720 lb"}};
+    static const char *S[10][2] = {{"Raise the nose", "68"}, {"Climb", "95"}, {"Cruise 80%", "127"}, {"Approach", "80"}, {"Stall, clean", "65"}, {"Stall, flaps", "62"}, {"Flaps, max", "100"}, {"Gear, max", "120"}, {"Never above", "190"}, {"Weight, max", "720 lb"}};
     rrect(490, 48, 300, 424, 10, CARD); text(BOLD, 506, 70, 0, TEAL, 0, "SPEEDS kias");
     for (int i = 0; i < 10; i++) { text(TEXT, 506, 104+i*38, 0, INK, 0, S[i][0]); text(BOLD, 776, 104+i*38, 2, i == 8 ? RED : i == 6 || i == 7 ? AMBER : INK, 0, S[i][1]); }
+}
+/* ------------------------------------------------------------------ planner: what the plane will do today. calc.h has the sums */
+static Plan plan = {700, 0, 15, 0, 6500, .8f, 0}; static int planned;
+static void plan_now(void) {                                       /* the plane, the place and the weather as they are */
+    float a = (V(WXDIR)-V(PSI))*.0174533f, e = V(ELEVM)/.3048f-(V(GROUND) > 0 ? 0 : LV(L_AGL)/.3048f);
+    plan.lb = V(MASS)*2.2046f; plan.elev = e; plan.temp = V(OAT)+(V(GROUND) > 0 ? 0 : .00198f*LV(L_AGL)/.3048f); plan.wind = V(WXSPD)*1.944f*cosf(a);       /* named kt, but it is m/s */
+    if (!planned) plan.cruise = ceilf((e+1500)/1000)*1000+500;
+    planned = 1;
+}
+static float limit(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
+static void row(float y, const char *n, const char *v, float *x, float step, float lo, float hi) {     /* a number with - and + */
+    rrect(10, y, 330, 52, 10, CARD); text(TEXT, 22, y+26, 0, DIM, 134, n);
+    for (int i = 0; i < 2; i++) { float X = i ? 288 : 160; rrect(X, y+5, 46, 42, 9, LINE); lineto(X+15, y+26, X+31, y+26, 3, INK); if (i) lineto(X+23, y+18, X+23, y+34, 3, INK);
+        if (tapped(X-4, y, 54, 52)) *x = limit((i ? floorf(*x/step+1.001f) : ceilf(*x/step-1.001f))*step, lo, hi); }
+    text(BOLD, 247, y+26, 1, INK, 80, v);
+}
+static void fact(float x, float y, float w, const char *n, const char *v, Col c) { text(SMALL, x+w/2, y+44, 1, DIM, (int)w, n); text(HEAD, x+w/2, y+18, 1, c, (int)w, v); }
+static float tidy(float v, float s) { return roundf(v/s)*s; }
+static void p_calc(void) {
+    if (!planned) plan_now();
+    plan.gal = V(FUELKG)/2.72f; char b[6][24]; Perf r;
+    if (tapped(10, 398, 330, 74)) plan_now();
+    snprintf(b[0], 24, "%d", (int)lroundf(plan.lb)); snprintf(b[1], 24, "%d", (int)lroundf(plan.elev)); snprintf(b[2], 24, "%d\302\260C", (int)lroundf(plan.temp));
+    int w = (int)lroundf(plan.wind); snprintf(b[3], 24, "%d kt", abs(w)); snprintf(b[4], 24, "%d", (int)lroundf(plan.cruise)); snprintf(b[5], 24, "%d%%", (int)lroundf(100*plan.thr));
+    row(46, "Weight, lb", b[0], &plan.lb, 10, 540, 760); row(104, "Runway at, ft", b[1], &plan.elev, 500, 0, 10000); row(162, "Temperature", b[2], &plan.temp, 5, -30, 50); row(220, w < 0 ? "Wind behind" : "Wind ahead", b[3], &plan.wind, 5, -15, 30);
+    row(278, "Cruise at, ft", b[4], &plan.cruise, 500, 1000, 14500); row(336, "Throttle", b[5], &plan.thr, .05f, .55f, 1);
+    tile(10, 398, 330, 74, "As it is now", "Weight, place and weather", 1, TEAL);
+    r = perform(&plan); int heavy = plan.lb > 720.5f, high = r.da > 9000; const float X = 350, C = 146;
+    rrect(X, 46, 440, 134, 10, CARD); text(BOLD, X+14, 66, 0, TEAL, 0, "TAKEOFF"); textf(SMALL, X+426, 66, 2, heavy ? RED : DIM, heavy ? "Too heavy: 720 lb at most" : "1 notch of flaps, nose up at %d", (int)r.vr);
+    char s[24]; snprintf(s, 24, "%d ft", (int)tidy(r.roll, 50)); fact(X, 82, C, "On the ground", s, INK); snprintf(s, 24, "%d ft", (int)tidy(r.over50, 50)); fact(X+C, 82, C, "50 ft high after", s, INK); snprintf(s, 24, "%d ft", (int)(ceilf(r.over50*1.3f/100)*100)); fact(X+2*C, 82, C, "Runway to have", s, AMBER);
+    textf(SMALL, X+14, 160, 0, high || r.climb < 300 ? AMBER : DIM, "The air is like at %d ft. Climbs %d ft/min at 95 kias", (int)tidy(r.da, 100), (int)fmaxf(0, tidy(r.climb, 10)));
+    rrect(X, 188, 440, 160, 10, CARD); text(BOLD, X+14, 208, 0, TEAL, 0, "CRUISE"); 
+    if (plan.cruise < plan.elev+500) textf(TEXT, X+220, 268, 1, AMBER, "Too low for this runway height");
+    else if (!r.level) textf(TEXT, X+220, 268, 1, AMBER, "Can't hold %d ft at %d%%: add power", (int)lroundf(plan.cruise), (int)lroundf(100*plan.thr));
+    else {
+        textf(SMALL, X+426, 208, 2, r.climb_top < 200 ? AMBER : DIM, "Still climbs %d ft/min up there", (int)tidy(r.climb_top, 10));
+        snprintf(s, 24, "%d ktas", (int)lroundf(r.ktas)); fact(X, 224, C, "Speed", s, INK); snprintf(s, 24, "%d kias", (int)lroundf(r.kias)); fact(X+C, 224, C, "On the gauge", s, INK); snprintf(s, 24, "%.1f gal/h", r.gph); fact(X+2*C, 224, C, "Fuel", s, INK);
+        int m = (int)(r.hours*60); textf(TEXT, X+14, 312, 0, INK, "%.1f gal lasts %d:%02d", plan.gal, m/60, m%60); textf(TEXT, X+426, 312, 2, INK, "%d nm", (int)tidy(r.nm, 5)); textf(SMALL, X+14, 334, 0, DIM, "Distance without wind, 30 minutes of fuel kept");
+    }
+    rrect(X, 356, 440, 116, 10, CARD); text(BOLD, X+14, 376, 0, TEAL, 0, "LANDING"); textf(SMALL, X+426, 376, 2, DIM, "Full flaps, approach at %d kias", (int)r.vapp);
+    snprintf(s, 24, "%d ft", (int)tidy(r.land_roll, 50)); fact(X, 392, C, "On the ground", s, INK); snprintf(s, 24, "%d ft", (int)tidy(r.land, 50)); fact(X+C, 392, C, "With the flare", s, INK); snprintf(s, 24, "%d ft", (int)(ceilf(r.land*1.3f/100)*100)); fact(X+2*C, 392, C, "Runway to have", s, AMBER);
+    text(SMALL, X+14, 458, 0, DIM, 420, "From test flights in X-Plane. Dry, paved runway");
 }
 /* ------------------------------------------------------------------ settings: tabs on the left, what belongs to the tab on the right. The rain and sound plugins keep their own settings, here they are only shown and changed */
 enum { S_VISUAL, S_SOUND, S_CABIN, S_TABLET, NSET }; static int stab;
@@ -391,12 +435,12 @@ static void p_avitab(void) {
     if (!avitab()) { text(TEXT, W/2.f, 250, 1, DIM, 0, "It adds charts, maps and airport info."); text(TEXT, W/2.f, 284, 1, DIM, 0, "Put it in Resources/plugins and restart X-Plane."); }
 }
 static void draw_page(void) {
-    static const char *P[NPAGE] = {"Checklists", "Plane", "Outside", "Flight", "AviTab", "Settings"};
+    static const char *P[NPAGE] = {"Checks", "Plane", "Outside", "Flight", "Planner", "AviTab", "Settings"};
     for (int i = 0; i < W*H; i++) { u8 *q = px[0][0]+4*i; q[0] = BG.r; q[1] = BG.g; q[2] = BG.b; q[3] = 255; }
     if (tapy >= TOP) { page = tapx*NPAGE/W; msgt = 0; tapx = tapy = -1; }
     int t = (int)V(TIME);
     text(BOLD, 14, 22, 0, INK, 0, "5Y-DEN"); textf(BOLD, W-14, 22, 2, INK, "%02d:%02d", t/3600%24, t/60%60);
-    (page == CHECK ? p_check : page == PLANE ? p_plane : page == OUTSIDE ? p_outside : page == DATA ? p_data : page == SETTINGS ? p_settings : p_avitab)();
+    (page == CHECK ? p_check : page == PLANE ? p_plane : page == OUTSIDE ? p_outside : page == DATA ? p_data : page == CALC ? p_calc : page == SETTINGS ? p_settings : p_avitab)();
     if (msgt > XPLMGetElapsedTime()) { rrect(190, 4, 420, 36, 8, AMBER); text(BOLD, W/2.f, 22, 1, BG, 410, msg); } else text(BOLD, W/2.f, 22, 1, DIM, 0, P[page]);
     for (int i = 0; i < NPAGE; i++) { float w = (float)W/NPAGE; rrect(i*w+4, TOP+6, w-8, H-TOP-12, 12, i == page ? TEAL : CARD); text(BOLD, i*w+w/2, (TOP+H)/2.f, 1, i == page ? INK : i == AVITAB && !avitab() ? LINE : DIM, 0, P[i]); }
     tapx = tapy = -1;
@@ -539,7 +583,7 @@ PLUGIN_API int XPluginStart(char *name, char *sig, char *desc) {
     for (int i = 0; i < 5; i++) TOY[i].r = NULL;
     taps = stab = headset = 0; for (int i = 0; i < NZ; i++) Z[i].r = NULL;
     for (int i = 0; i < NL; i++) LR[i].r = NULL;
-    fog = frost = bugs = dust = smoke = warm = glare = 0; wasburn = 1; settle = 0; fresh_ = 1; memset(seen_, 0, sizeof seen_); for (int i = 0; i < NFX; i++) fx[i] = 1;
+    fog = frost = bugs = dust = smoke = warm = glare = 0; planned = 0; wasburn = 1; settle = 0; fresh_ = 1; memset(seen_, 0, sizeof seen_); for (int i = 0; i < NFX; i++) fx[i] = 1;
     kept[0] = 0; shade = 0; shadepos = lean = leanv = hips = hipsv = dance = gwas = 0;
     char p[1024]; XPLMGetPluginInfo(XPLMGetMyID(), NULL, p, NULL, NULL);          /* <plane>/plugins/DenzyTablet/64/lin.xpl, with \ on Windows */
     for (char *q = p; *q; q++) if (*q == '\\') *q = '/';
@@ -578,4 +622,4 @@ PLUGIN_API void XPluginStop(void) {
     ndr = 0;
     if (menu) XPLMDestroyMenu(menu);
 }
-PLUGIN_API void XPluginReceiveMessage(XPLMPluginID f, int m, void *p) { (void)p; if (f == XPLM_PLUGIN_XPLANE && m == XPLM_MSG_AIRPORT_LOADED) { fresh_ = 1; settle = 0; warm = smoke = 0; wasburn = 1; memset(seen_, 0, sizeof seen_); } }
+PLUGIN_API void XPluginReceiveMessage(XPLMPluginID f, int m, void *p) { (void)p; if (f == XPLM_PLUGIN_XPLANE && m == XPLM_MSG_AIRPORT_LOADED) { fresh_ = 1; settle = 0; warm = smoke = 0; wasburn = 1; planned = 0; memset(seen_, 0, sizeof seen_); } }

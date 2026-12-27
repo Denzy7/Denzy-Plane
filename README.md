@@ -18,7 +18,7 @@ Charts and tables: [docs/DenzyPlane2_performance.pdf](docs/DenzyPlane2_performan
 
 - Start: BATT, ALT, AVION and FUEL P on, fuel selector BOTH, mixture and prop forward, throttle open a little,
   ignition key to BOTH, then hold the red START button. CTRL+E still works too
-- With 1 notch of flaps, start raising the nose at 68kias. Lifts off around 80kias after 2550ft, 3400ft to clear 50ft (675 lb, 5300ft elevation)
+- With 1 notch of flaps, start raising the nose at 68kias. At 5300ft elevation it lifts off around 76kias after 1900ft and clears 50ft after 3000ft (660 lb, no wind). At 720 lb that is 2200ft and 3900ft. The tablet's Planner works it out for your runway
 - Climb at 95kias
 - Cruise at 8500ft, prop full forward, 698 lb: 122ktas (107kias) at 70% throttle, 144ktas (127kias) at 80%, 166ktas (146kias) at full throttle. Below 70% it can't hold that height
 - Trim: flies level near zero trim at about 120kias with a 228 lb pilot. Slower needs some nose up, full throttle needs nose down
@@ -58,6 +58,7 @@ On an arm over the right knee. Click its edge or the round button to hold it up 
 - Plane: switches, lights, canopy, gear, flaps, fuel tank and dimmers. It won't raise the gear on the ground, or lower gear and flaps when too fast
 - Outside: put out or remove the chocks, tie-downs, covers, tow bar and pilot, one by one or all at once. Only when stopped with the engine off
 - Flight: speed, height, fuel left, weight, wind and the speeds to remember
+- Planner: runway needed for takeoff and landing, climb, cruise speed, fuel and distance, for any weight, runway height, temperature, wind, cruise height and throttle. Tap As it is now to start from the plane as it stands. The numbers come from test flights in X-Plane, landing distances are the least certain (few landings, one runway)
 - AviTab: charts, maps and airports, if the AviTab plugin is installed
 - Settings: rain drops, fog and frost, exhaust smoke, dirt, scratches, wash the plane, wipe the glass (Visual effects), how loud engine, wind, rain, wheels and clicks are and how much the headset cuts (Sound), cabin lights, sun visor and headset (Cabin), brightness and taking the tablet off its arm (Tablet). Rain drops, effects, dirt, sound, headset and tablet brightness are remembered
 
@@ -127,7 +128,7 @@ GitHub does all of this for Linux and Windows on every push to main. To make a r
 # Issues
 
 - Expect some yaw in the takeoff roll
-- A fixed aileron tab (Plane Maker, `_ailn_tab`) holds the wings level at cruise power. Expect a slight left roll at full power and a slight right roll at idle, like any small single
+- Hands off it rolls slowly right, less at full power, more at idle. The fixed aileron tab (Plane Maker, `_ailn_tab`) is at 0
 - In the outside view the tail can look cut off. X-Plane hides anything very close to the camera and this plane is tiny, just move the camera back
 - The autopilot does not control the throttle. Keep about 95kias level and 80kias on approach, it lets go when the stall horn sounds
 - Keep your hands off the yoke while the autopilot is on. It seems to trim against you, and the nose can drop when it disconnects
