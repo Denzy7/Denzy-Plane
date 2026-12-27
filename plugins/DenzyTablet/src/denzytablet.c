@@ -336,8 +336,8 @@ static void p_data(void) {
 /* ------------------------------------------------------------------ settings: tabs on the left, what belongs to the tab on the right. The rain and sound plugins keep their own settings, here they are only shown and changed */
 enum { S_VISUAL, S_SOUND, S_CABIN, S_TABLET, NSET }; static int stab;
 static const char *STAB[NSET] = {"Visual effects", "Sound", "Cabin", "Tablet"};
-enum { Z_RAIN, Z_RAINOK, Z_ALL, Z_ENGINE, Z_WIND, Z_RAINVOL, Z_WHEELS, Z_CLICKS, NZ };
-static Ref Z[NZ] = {{"denzy/rain/drops", 0, 0}, {"denzy/rain/works", 0, 0}, {"denzy/sound/all", 0, 0}, {"denzy/sound/engine", 0, 0}, {"denzy/sound/wind", 0, 0}, {"denzy/sound/rain", 0, 0}, {"denzy/sound/wheels", 0, 0}, {"denzy/sound/clicks", 0, 0}};
+enum { Z_RAIN, Z_RAINOK, Z_ALL, Z_ENGINE, Z_WIND, Z_RAINVOL, Z_WHEELS, Z_CLICKS, Z_HEADSET, NZ };
+static Ref Z[NZ] = {{"denzy/rain/drops", 0, 0}, {"denzy/rain/works", 0, 0}, {"denzy/sound/all", 0, 0}, {"denzy/sound/engine", 0, 0}, {"denzy/sound/wind", 0, 0}, {"denzy/sound/rain", 0, 0}, {"denzy/sound/wheels", 0, 0}, {"denzy/sound/clicks", 0, 0}, {"denzy/sound/headset", 0, 0}};
 #define SX 222
 #define SW 570
 static int onoff(float y, const char *a, const char *b, int on, int works) {      /* one line with a switch, 1 when tapped */
@@ -346,9 +346,9 @@ static int onoff(float y, const char *a, const char *b, int on, int works) {    
     return works && tapped(SX, y, SW, 66);
 }
 static float slider(float y, const char *a, float v, float top) {                 /* tap along the bar. The new value, or -1 */
-    float x = SX+190, w = 290, n = -1; if (tapped(x-14, y, w+28, 54)) { n = (tapx-x)/w; n = roundf((n < 0 ? 0 : n > 1 ? 1 : n)*20)/20*top; v = n; }
-    rrect(SX, y, SW, 54, 10, CARD); text(BOLD, SX+16, y+27, 0, INK, 160, a); rrect(x, y+20, w, 14, 7, LINE); float k = v/top; k = k < 0 ? 0 : k > 1 ? 1 : k; if (k > .03f) rrect(x, y+20, w*k, 14, 7, TEAL);
-    rrect(x+w*k-9, y+18, 18, 18, 9, INK); textf(BOLD, SX+SW-16, y+27, 2, INK, "%d%%", (int)lroundf(v*100)); return n;
+    float x = SX+190, w = 290, n = -1; if (tapped(x-14, y, w+28, 48)) { n = (tapx-x)/w; n = roundf((n < 0 ? 0 : n > 1 ? 1 : n)*20)/20*top; v = n; }
+    rrect(SX, y, SW, 48, 10, CARD); text(BOLD, SX+16, y+24, 0, INK, 160, a); rrect(x, y+17, w, 14, 7, LINE); float k = v/top; k = k < 0 ? 0 : k > 1 ? 1 : k; if (k > .03f) rrect(x, y+17, w*k, 14, 7, TEAL);
+    rrect(x+w*k-9, y+15, 18, 18, 9, INK); textf(BOLD, SX+SW-16, y+24, 2, INK, "%d%%", (int)lroundf(v*100)); return n;
 }
 static void p_settings(void) {
     for (int i = 0; i < NSET; i++) { float y = 46+i*58; rrect(8, y, 204, 52, 10, i == stab ? TEAL : CARD); text(i == stab ? BOLD : TEXT, 24, y+26, 0, i == stab ? INK : DIM, 176, STAB[i]); if (tapped(8, y, 204, 58)) stab = i; }
@@ -360,15 +360,16 @@ static void p_settings(void) {
         static const char *n[6] = {"All", "Engine", "Wind", "Rain", "Gear, wheels", "Clicks"};
         if (!Z[Z_ALL].r) text(TEXT, SX+SW/2, 72, 1, DIM, 0, "plugins/DenzySound is not installed");
         else {
-            for (int i = 0; i < 6; i++) if ((v = slider(46+i*60, n[i], get(&Z[Z_ALL+i]), 2)) >= 0) set(&Z[Z_ALL+i], v);
-            if (tile(SX, 412, 190, 50, "All to 100%", NULL, 1, LINE)) for (int i = 0; i < 6; i++) set(&Z[Z_ALL+i], 1);
-            text(SMALL, SX+206, 437, 0, DIM, 360, "On top of X-Plane's own volumes");
+            for (int i = 0; i < 6; i++) if ((v = slider(46+i*52, n[i], get(&Z[Z_ALL+i]), 2)) >= 0) set(&Z[Z_ALL+i], v);
+            if ((v = slider(358, "Headset cuts", get(&Z[Z_HEADSET]), 1)) >= 0) set(&Z[Z_HEADSET], v);
+            if (tile(SX, 416, 190, 50, "Back to normal", NULL, 1, LINE)) { for (int i = 0; i < 6; i++) set(&Z[Z_ALL+i], 1); set(&Z[Z_HEADSET], .7f); }
+            text(SMALL, SX+206, 441, 0, DIM, 360, "On top of X-Plane's own volumes");
         }
     } else if (stab == S_CABIN) {
         static const struct { int r; const char *n; } D[3] = {{DIM0, "Panel light"}, {DIM1, "Avionics"}, {FLOOD, "Flood light"}};
         for (int i = 0; i < 3; i++) if ((v = slider(46+i*60, D[i].n, V(D[i].r), 1)) >= 0) SET(D[i].r, v);
         if (onoff(226, "Sun visor", "Or click on it, over the windshield", shade, 1)) shade = !shade;
-        if (onoff(298, "Headset", "Quieter in the cabin. Or click on it, on the right wall", headset, 1)) headset = !headset;
+        if (onoff(298, "Headset", "Or click on it, on the right wall. How much it cuts: Sound", headset, 1)) headset = !headset;
     } else {
         if ((v = slider(46, "Brightness", bright, 1)) >= 0) bright = v < .15f ? .15f : v;
         if (tile(SX, 112, 230, 60, "Take it off its arm", NULL, 1, LINE)) { away = 1; held = 0; }

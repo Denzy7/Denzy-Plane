@@ -77,7 +77,7 @@ static void dogStop(void) {
 }
 
 /* ---- sounds. Positions in metres from the Plane Maker reference point (as in the .obj files): x right, y up, z aft */
-enum { EXHAUST_L, EXHAUST_R, INTAKE, PROP, STARTER, GEAR, FLAP, TIP_L, TIP_R, TAIL, ROLL_N, ROLL_L, ROLL_R, SKID, WIND_L, WIND_R, CABIN, CABIN_WIND, RAIN, RAIN_OUT,
+enum { EXHAUST_L, EXHAUST_R, INTAKE, PROP, STARTER, GEAR, FLAP, TIP_L, TIP_R, TAIL, ROLL_N, ROLL_L, ROLL_R, SKID, WIND_L, WIND_R, CABIN, CABIN_WIND, RAIN, RAIN_OUT, FAN,
     /* from here on played once at a time */ ONCE, DOOR_N = ONCE, DOOR_L, DOOR_R, TOUCH_N, TOUCH_L, TOUCH_R, CREAK, LATCH_OPEN, LATCH_SHUT, SWITCH_A, SWITCH_B, LEVER_A, LEVER_B, BUTTON_A, BUTTON_B, DETENT_A, DETENT_B, NS };
 typedef struct { const char *file; float pos[3], ref; int flat; } Def;       /* ref: distance of full loudness, flat: stereo, not placed */
 static const Def D[NS] = {
@@ -101,6 +101,7 @@ static const Def D[NS] = {
     [CABIN_WIND] = {"cabin_wind.wav", {0}, 1.f, 1},
     [RAIN]       = {"rain.wav",       {0}, 1.f, 1},
     [RAIN_OUT]   = {"rain_out.wav",   {0}, 1.f, 1},
+    [FAN]        = {"fan.wav",        { 0.f,   .05f, 1.10f}, .8f, 0},        /* behind the screens. X-Plane's own is silent (sounds/systems/avionics.wav), it would not go under the headset */
     [DOOR_N]     = {"door.wav",       { 0.f,  -.28f,  .50f}, 2.f, 0},
     [DOOR_L]     = {"door.wav",       {-.45f, -.20f, 1.68f}, 2.f, 0},
     [DOOR_R]     = {"door.wav",       { .45f, -.20f, 1.68f}, 2.f, 0},
@@ -116,12 +117,12 @@ static const Def D[NS] = {
 };
 static ALuint buf[NS], src[NS], flt[NS]; static int ready; 
 /* loudness by kind, 1 is normal. On the tablet under Settings, also as denzy/sound/..., and remembered in volume.txt in this order */
-enum { ALL, V_ENGINE, V_WIND, V_RAIN, V_WHEELS, V_CLICKS, NV }; static const char *VN[NV] = {"all", "engine", "wind", "rain", "wheels", "clicks"};
-static float userVol[NV] = {1, 1, 1, 1, 1, 1}; static char volfile[1400]; static XPLMDataRef vr[NV];
-static int kind(int i) { return i <= STARTER || i == CABIN ? V_ENGINE : (i >= TIP_L && i <= TAIL) || i == WIND_L || i == WIND_R || i == CABIN_WIND ? V_WIND : i == RAIN || i == RAIN_OUT ? V_RAIN : i >= LATCH_OPEN ? V_CLICKS : V_WHEELS; }
+enum { ALL, V_ENGINE, V_WIND, V_RAIN, V_WHEELS, V_CLICKS, V_HEADSET, NV }; static const char *VN[NV] = {"all", "engine", "wind", "rain", "wheels", "clicks", "headset"};       /* headset: how much of the noise it takes away, 0 to 1 */
+static float userVol[NV] = {1, 1, 1, 1, 1, 1, .7f}; static char volfile[1400]; static XPLMDataRef vr[NV];
+static int kind(int i) { return i == FAN ? -1 : i <= STARTER || i == CABIN ? V_ENGINE : (i >= TIP_L && i <= TAIL) || i == WIND_L || i == WIND_R || i == CABIN_WIND ? V_WIND : i == RAIN || i == RAIN_OUT ? V_RAIN : i >= LATCH_OPEN ? V_CLICKS : V_WHEELS; }
 static float g_vol(void *p) { return *(float *)p; }
 static void s_vol(void *p, float v) {
-    v = v > 0 ? v < 3 ? v : 3 : 0; if (*(float *)p == v) return; *(float *)p = v;
+    float top = p == &userVol[V_HEADSET] ? 1 : 3; v = v > 0 ? v < top ? v : top : 0; if (*(float *)p == v) return; *(float *)p = v;
     FILE *f = volfile[0] ? fopen(volfile, "w") : NULL; if (f) { for (int i = 0; i < NV; i++) fprintf(f, "%.2f%s", userVol[i], i < NV-1 ? " " : "\n"); fclose(f); }
 }
 static float at[NS][3], amp[NS], pit[NS]; static int due[NS];             /* sounds played once: where, how loud, how high, and to be started this frame */
@@ -152,7 +153,7 @@ static int loadWav(const char *path, ALuint b) {
     R(tire,"sim/flightmodel2/gear/tire_rotation_speed_rad_sec") R(wow,"sim/flightmodel2/gear/on_ground") R(skid,"sim/flightmodel2/gear/tire_skid_ratio") R(gs,"sim/flightmodel/position/groundspeed") R(vy,"sim/flightmodel/position/local_vy") R(wet,"sim/weather/precipitation_on_aircraft_ratio") \
      R(on,"sim/operation/sound/sound_on") R(vm,"sim/operation/sound/master_volume_ratio") \
     R(vx,"sim/operation/sound/exterior_volume_ratio") R(vi,"sim/operation/sound/interior_volume_ratio") R(ve,"sim/operation/sound/engine_volume_ratio") R(vp,"sim/operation/sound/prop_volume_ratio") \
-    R(vw,"sim/operation/sound/weather_volume_ratio") R(vg,"sim/operation/sound/ground_volume_ratio")
+    R(vw,"sim/operation/sound/weather_volume_ratio") R(vg,"sim/operation/sound/ground_volume_ratio") R(vf,"sim/operation/sound/fan_volume_ratio") R(avi,"sim/cockpit2/switches/avionics_power_on") R(bus,"sim/cockpit2/electrical/bus_volts")
 #define R(n,s) static XPLMDataRef r_##n;
 REFS(R)
 #undef R
@@ -179,9 +180,10 @@ static void attitude(float pitch, float roll, float head, float m[3][3]) {
         m[0][i] = x1*ch-z2*sh; m[1][i] = y2; m[2][i] = x1*sh+z2*ch;
     }
 }
-static float ear;                /* 1: the pilot's ears are under the headset. It takes away most of the noise and nearly all its treble, less of the clicks close by */
+static float ear;                /* 1: the pilot's ears are under the headset. It takes away userVol[V_HEADSET] of the noise and even more of its treble, less of the clicks close by */
 static void set(int i, float gain, float hf, float pitch) {
-    int k_ = kind(i) == V_CLICKS; gain *= userVol[kind(i)]*mixf(1, k_ ? .6f : .32f, ear); hf *= mixf(1, k_ ? .5f : .22f, ear); if (!(gain > 0)) gain = 0;
+    int k = kind(i); float left = 1-userVol[V_HEADSET]*ear; if (k == V_CLICKS && i > LATCH_SHUT) left = powf(left, .42f);       /* the canopy latch is a loud one, it counts as noise */
+    gain *= (k < 0 ? 1 : userVol[k])*left; hf *= powf(left, 1.25f); if (!(gain > 0)) gain = 0;
     if (filterf) { filterf(flt[i], AL_LOWPASS_GAINHF, clampf(hf, .01f, 1)); p_alSourcei(src[i], AL_DIRECT_FILTER, flt[i]); }
     else gain *= mixf(.5f, 1, hf);
     p_alSourcef(src[i], AL_GAIN, clampf(gain, 0, 1)); p_alSourcef(src[i], AL_PITCH, clampf(pitch, .2f, 3));
@@ -332,6 +334,9 @@ static float frame(float dt, float t2, int n, void *ref) {
     set(CABIN_WIND, vw*clampf(.20f*q, 0, .35f)*shut, 1, .85f+ias/600);
     set(CABIN, .36f*ve*turn*mixf(.05f, 1, power)*in*mixf(1, .5f, open), 1, eng/2000);
 
+    static float fan; fan += ((get(r_avi, 0) > 0 && get(r_bus, 28) > 8 ? 1 : 0)-fan)*clampf(dt*1.5f, 0, 1);           /* spins up and runs down */
+    set(FAN, .5f*vol*get(r_vf, 1)*fan*mixf(mixf(.03f, .3f, open), 1, in), mixf(mixf(.2f, 1, open), 1, in), .4f+.6f*fan);
+
     /* a few lines in Log.txt to check the sound with */
     static int wasIn = -1, wasOpen = -1, notes; char m[300];
     int nowIn = in > .5f, nowOpen = open > .02f;
@@ -375,7 +380,7 @@ static int start(void) {
     for (char *s = path; *s; s++) if (*s == '\\') *s = '/';
     for (int i = 0; i < 2; i++) { char *s = strrchr(path, '/'); if (s) *s = 0; }
     snprintf(dir, sizeof dir, "%s", path);
-    snprintf(volfile, sizeof volfile, "%s/volume.txt", dir); FILE *f = fopen(volfile, "r"); for (int i = 0; i < NV; i++) { float v; userVol[i] = f && fscanf(f, "%f", &v) == 1 ? clampf(v, 0, 3) : 1; } if (f) fclose(f);
+    snprintf(volfile, sizeof volfile, "%s/volume.txt", dir); FILE *f = fopen(volfile, "r"); for (int i = 0; i < NV; i++) { float v; userVol[i] = f && fscanf(f, "%f", &v) == 1 ? clampf(v, 0, i == V_HEADSET ? 1 : 3) : i == V_HEADSET ? .7f : 1; } if (f) fclose(f);
     enter(); p_alGetError();
     if (p_alcIsExtensionPresent(dev, "ALC_EXT_EFX")) {
         genFilters = (LPALGENFILTERS)p_alGetProcAddress("alGenFilters"); delFilters = (LPALDELETEFILTERS)p_alGetProcAddress("alDeleteFilters"); filteri = (LPALFILTERI)p_alGetProcAddress("alFilteri"); filterf = (LPALFILTERF)p_alGetProcAddress("alFilterf");

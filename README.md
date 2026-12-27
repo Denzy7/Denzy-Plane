@@ -59,7 +59,7 @@ On an arm over the right knee. Click its edge or the round button to hold it up 
 - Outside: put out or remove the chocks, tie-downs, covers, tow bar and pilot, one by one or all at once. Only when stopped with the engine off
 - Flight: speed, height, fuel left, weight, wind and the speeds to remember
 - AviTab: charts, maps and airports, if the AviTab plugin is installed
-- Settings: rain drops on or off (Visual effects), how loud engine, wind, rain, wheels and clicks are (Sound), cabin lights, sun visor and headset (Cabin), brightness and taking the tablet off its arm (Tablet). Rain drops, sound, headset and tablet brightness are remembered
+- Settings: rain drops on or off (Visual effects), how loud engine, wind, rain, wheels and clicks are and how much the headset cuts (Sound), cabin lights, sun visor and headset (Cabin), brightness and taking the tablet off its arm (Tablet). Rain drops, sound, headset and tablet brightness are remembered
 
 It has its own battery. For a key or joystick button: `denzy/tablet/hold`, `denzy/tablet/remove` (take it off its arm, or put it back) and `denzy/tablet/check_next` (tick the next item). They are in the aircraft menu too. Off its arm the holder stays: click that to put the tablet back.
 The plugin in `plugins/DenzyTablet` draws it. It also does the clicking on chocks and covers, the sun visor, the headset and the dancer. Without the plugin those and the tablet are missing, the rest of the plane works as before.
@@ -68,7 +68,7 @@ The plugin in `plugins/DenzyTablet` draws it. It also does the clicking on chock
 
 - Liveries: Sunburst, Kenya, Bare Metal, Racer, Trainer and Bush (zebra fin), next to the standard paint. Pick one under Customize in the aircraft menu
 - A pilot sits in the seat, looks around and moves the stick, throttle and pedals with you. From inside you see the body and the hands, not the head
-- A headset hangs on its hook on the right wall. Click it to put it on: engine, wind and rain get much quieter, and from outside you see the pilot wearing it. Click the empty hook to hang it back (`denzy/cabin/wear_headset`). The dancer on the glareshield leans in turns and swings after them. Click her to set her off
+- A headset hangs on its hook on the right wall. Click it to put it on: engine, wind, rain, the canopy and the fans behind the screens get much quieter (how much: Settings > Sound > Headset cuts), and from outside you see the pilot wearing it. Click the empty hook to hang it back (`denzy/cabin/wear_headset`). The dancer on the glareshield leans in turns and swings after them. Click her to set her off
 - Parked with the battery and engine off and the parking brake on, the pilot is gone and the chocks, tie-downs, tow bar, pitot cover and inlet plugs are out. Switch BATT on or release the brake and they go away, or choose yourself on the tablet
 - Or click on them from outside to take them away, in an outside view or on foot with the WalkAround plugin
 
@@ -85,7 +85,7 @@ It is drawn by [librain](https://github.com/skiselkov/librain) by Saso Kiselkov,
 
 Engine, exhaust, prop, starter, gear, flaps, tyres and wind are 3D: each sits at its place on the plane, and the cabin muffles them until the canopy opens.
 Everything you can click makes its click where it is: switches, levers, the G1000, dimmers, trim, starter, autopilot disconnect and the tablet. The canopy latches, the gear doors thump shut, rain drums on the canopy, and a landing thuds at each wheel and makes the airframe creak: the harder, the louder.
-The plugin in `plugins/DenzySound` plays them (on Linux it needs OpenAL installed). For louder or quieter use the tablet, Settings > Sound. It is kept in `plugins/DenzySound/volume.txt`: all, engine, wind, rain, wheels, clicks, 1 is normal.
+The plugin in `plugins/DenzySound` plays them (on Linux it needs OpenAL installed). For louder or quieter use the tablet, Settings > Sound. It is kept in `plugins/DenzySound/volume.txt`: all, engine, wind, rain, wheels, clicks, 1 is normal, then how much of the noise the headset takes away, 0 to 1.
 It only makes sound, it does not touch how the plane flies.
 
 X-Plane plays the stall horn from `sounds/`. The other files there are silent on purpose, so nothing plays twice.

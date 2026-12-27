@@ -123,6 +123,11 @@ def creak():
         while q < s+d: u = (q-s)/d; t.append(q); a.append(g*math.sin(math.pi*min(1, u*1.05+.03))**.7*rg.uniform(.6, 1)); q += rg.uniform(.88, 1.12)/(f0+(f1-f0)*u)
         q += .06
     x = pulses(n, t, a, .00035); x = filt(x, res((330, 9, 1), (610, 12, .9), (1040, 14, .7), (1720, 12, .45), (2650, 10, .2))); x *= np.minimum(1, (T-np.arange(n)/SR)/.02); save(P3D+'creak.wav', x, .11)
+def fan():
+    # the little fans behind the screens: air, the blades and a trace of motor whine
+    rg = np.random.default_rng(23); n = 4*SR; t = np.arange(n)/SR; air = filt(rg.normal(size=n), bands((20, -40), (90, -16), (300, 0), (900, -3), (2500, -9), (6000, -18), (20000, -45))); air /= air.std()
+    tone = sum(a*np.sin(2*np.pi*f*t+p) for f, a, p in ((207, .5, 0), (209.5, .4, 2), (418, .55, 1), (627, .2, 3), (1484, .10, 2)))
+    save(P3D+'fan.wav', air+.45*tone, .06)
 def horn():
     # reed stall horn
     T = 1; t = np.arange(SR)/SR; x = sum(np.sin(2*np.pi*468*h*t+h)/h**.7 for h in range(1, 10))*(1+.18*np.sin(2*np.pi*31*t)); save('alert/stall.wav', filt(x, res((950, 2, 1), (2100, 3, .8))), .07)
@@ -141,10 +146,10 @@ if __name__ == '__main__':
         oneshot(P3D+'latch_shut.wav', .50, [(0, 1, ((88, .060, 1.3), (165, .045, 1), (340, .030, .7), (760, .015, .4))), (.11, .75, ((1300, .012, .9), (2500, .009, .8), (560, .022, .8))), (.15, .4, ((1850, .008, 1), (3100, .005, .6)))], .13)
         oneshot(P3D+'door.wav', .45, [(0, 1, ((74, .070, 1.2), (138, .050, 1), (255, .035, .8), (520, .018, .5), (1150, .008, .25))), (.045, .30, ((210, .030, 1), (640, .015, .7), (1500, .006, .4)))], .16)
         oneshot(P3D+'touch.wav', .50, [(0, 1, ((46, .090, 1.3), (81, .070, 1.1), (150, .045, .7), (330, .020, .35))), (.060, .35, ((120, .040, 1), (480, .018, .5), (1300, .008, .25))), (.13, .18, ((95, .050, 1), (700, .012, .4)))], .17, .25)
-        rain(); creak()
+        rain(); creak(); fan()
     CONTACT = ['contact/'+f for f in ('roll_ground', 'skid_dry_inn', 'skid_dry_out', 'skid_wet_inn', 'skid_wet_out')]
     if PLUGIN:
-        for f in ['engine/engn1_inn', 'engine/engn1_out', 'engine/prop1', 'engine/star1', 'systems/flap', 'systems/gear', 'systems/click', 'weather/wind', 'weather/rain', 'contact/roll_runway']+CONTACT: silent(f+'.wav')
+        for f in ['engine/engn1_inn', 'engine/engn1_out', 'engine/prop1', 'engine/star1', 'systems/flap', 'systems/gear', 'systems/click', 'systems/avionics', 'weather/wind', 'weather/rain', 'contact/roll_runway']+CONTACT: silent(f+'.wav')
     else:
-        for f in CONTACT+['weather/rain']:                                           # X-Plane's own are used again
+        for f in CONTACT+['weather/rain', 'systems/avionics']:                                           # X-Plane's own are used again
             if os.path.exists(os.path.join(OUT, f+'.wav')): os.remove(os.path.join(OUT, f+'.wav'))
