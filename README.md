@@ -66,7 +66,7 @@ The plugin in `plugins/DenzyTablet` draws it. It also does the clicking on chock
 
 # Looks
 
-- Liveries: Sunburst, Kenya and Bare Metal, next to the standard paint. Pick one under Customize in the aircraft menu
+- Liveries: Sunburst, Kenya, Bare Metal, Racer, Trainer and Bush (zebra fin), next to the standard paint. Pick one under Customize in the aircraft menu
 - A pilot sits in the seat, looks around and moves the stick, throttle and pedals with you. From inside you see the body and the hands, not the head
 - A headset hangs on its hook on the right wall. Click it to put it on: engine, wind and rain get much quieter, and from outside you see the pilot wearing it. Click the empty hook to hang it back (`denzy/cabin/wear_headset`). The dancer on the glareshield leans in turns and swings after them. Click her to set her off
 - Parked with the battery and engine off and the parking brake on, the pilot is gone and the chocks, tie-downs, tow bar, pitot cover and inlet plugs are out. Switch BATT on or release the brake and they go away, or choose yourself on the tablet

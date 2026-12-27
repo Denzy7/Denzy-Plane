@@ -130,12 +130,26 @@ def w_kenya(c, x, z, top):
     d = np.abs(x)+.16*(z-4.4); 
     for a, b, q in ((6.62, 6.72, (.0, .16, .035)), (6.75, 6.87, (.50, .006, .010))): c = mix(c, q, (d >= a)*(d < b)*1.)
     return c
+def f_racer(c, y, z):
+    d = y-RT(z); c = mix(c, (.80, .80, .78), smooth(-.10, -.094, d)*(1-smooth(.02, .026, d))*1.); c = mix(c, (.010, .010, .012), smooth(-.055, -.049, d)*(1-smooth(-.025, -.019, d))*1.); c = mix(c, (.80, .80, .78), (z < .33)*1.)
+    r = np.hypot(z-10.42-.27*(y-1.45), y-1.45); c = mix(c, (.80, .80, .78), (r < .36)*(y > .8)*1.); return mix(c, (.010, .010, .012), (np.abs(r-.345) < .014)*(y > .8)*1.)
+def f_trainer(c, y, z):
+    c = mix(c, (.92, .20, .008), (z > 9.1)*(z < 11.9)*(y > .95)*(y < 2.3)*1.); c = mix(c, (.92, .20, .008), (z > .36)*(z < 1.05)*(y < .12)*1.); return mix(c, (.92, .20, .008), (z > 9.42)*(z < 9.95)*(y < .80)*1.)
+def f_bush(c, y, z):
+    d = y-RT(z); c = mix(c, (.020, .075, .032), 1-smooth(-.075, -.069, d)); c = mix(c, (.75, .24, .018), smooth(-.069, -.063, d)*(1-smooth(-.036, -.030, d)))
+    s = np.sin(17*(z-10.4)+9*(y-1.4)+2.1*np.sin(3.1*y+1.7*z)+1.2*np.sin(6.3*z-2*y)); return mix(c, (.010, .010, .011), smooth(-.12, .12, s-.10)*(y > .55+.22*np.clip(10.4-z, 0, 9))*(z > 8.9))       # zebra fin
+def w_racer(c, x, z, top): X = np.abs(x); return mix(c, (.80, .80, .78), ((X > 5.35)*(X < 5.95)+(X > 6.15)*(X < 6.35))*1.)
+def w_trainer(c, x, z, top): return mix(c, (.92, .20, .008), (np.abs(x) > 5.3)*1.)
+def w_bush(c, x, z, top): return mix(c, (.75, .24, .018), (np.abs(x) > 5.6)*(np.abs(x) < 6.1)*1.)
 RT = curve([0, 1.5, 3, 5, 7, 8.5, 9.6, 10.6, 12], [.06, .085, .10, .115, .155, .27, .42, .56, .66])
 KL = curve([0, 2, 5, 7, 8.6, 10, 12], [-.17, -.16, -.10, -.02, .06, .20, .37]); KU = curve([0, 2, 5, 6.5, 7.6, 8.6, 9.4, 10.0, 10.6, 11.0, 11.4, 12], [.10, .125, .185, .26, .36, .56, .87, 1.32, 1.98, 2.55, 3.2, 4.3])
 SCH = {'': dict(base=PEARL, tip=NAVY, tip2=TEAL, reg=NAVY, wreg=NAVY, name=NAVY, fuse=None, wing=w_none, metal=False),
        'Sunburst': dict(base=IVORY, tip=RED2, tip2=GOLD, reg=IVORY, wreg=RED2, name=RED2, fuse=f_retro, wing=w_retro, metal=False),
        'Kenya': dict(base=PEARL, tip=(.008, .008, .009), tip2=(.80, .80, .78), reg=(.008, .008, .009), wreg=(.008, .008, .009), name=(.008, .008, .009), fuse=f_kenya, wing=w_kenya, metal=False),
-       'Bare Metal': dict(base=(.70, .71, .73), tip=RED2, tip2=(.86, .86, .84), reg=(.012, .012, .014), wreg=(.012, .012, .014), name=(.012, .012, .014), fuse=f_metal, wing=w_none, metal=True)}
+       'Bare Metal': dict(base=(.70, .71, .73), tip=RED2, tip2=(.86, .86, .84), reg=(.012, .012, .014), wreg=(.012, .012, .014), name=(.012, .012, .014), fuse=f_metal, wing=w_none, metal=True),
+       'Racer': dict(base=(.50, .010, .010), tip=(.010, .010, .012), tip2=(.80, .80, .78), reg=(.80, .80, .78), wreg=(.80, .80, .78), name=(.80, .80, .78), fuse=f_racer, wing=w_racer, metal=False, no='21'),
+       'Trainer': dict(base=(.40, .425, .45), tip=(.92, .20, .008), tip2=(.92, .20, .008), reg=(.012, .012, .014), wreg=(.012, .012, .014), name=(.012, .012, .014), fuse=f_trainer, wing=w_trainer, metal=False, matt=.42),
+       'Bush': dict(base=(.80, .755, .62), tip=(.020, .075, .032), tip2=(.75, .24, .018), reg=(.80, .755, .62), wreg=(.020, .075, .032), name=(.80, .755, .62), fuse=f_bush, wing=w_bush, metal=False)}
 def paint(o, kind, scheme=''):
     """colour + (height ft, metal, gloss) from the baked id colour and position"""
     PQ = SCH[scheme]; NAVY, TEAL, PEARL = PQ['tip'], PQ['tip2'], PQ['base']; swoosh_ = PQ['fuse'] or swoosh
@@ -188,11 +202,16 @@ def paint(o, kind, scheme=''):
         X = np.abs(x); fin = (y > .2) & (X < .2); c = base(x); g = np.full(x.shape, .90, np.float32)
         cf = swoosh_(c, y, z); d = X-3.02+.16*(z-10.2); cs = band(c, d, -.10, -.070, TEAL); cs = mix(cs, NAVY, smooth(-.004, .004, d+.03))
         c = np.where(fin[:, None], cf, cs)
+        if PQ.get('no'):
+            for s in (-1, 1):
+                k = fin & (x*s > 0); u_ = z-10.42-.27*(y-1.45); a, _ = stamp(None, k, PQ['no'], (u_ if s < 0 else -u_)+.235, y-1.27, .36); c = mix(c, (.010, .010, .012), a)
         fs = (z-(10+.1763*(X-.3)))/(1.7-.21*(X-.3))+.25; ff = (z-(10+.268*(y-.5)))/(2-.4141*(y-.5))+.25
         bt = np.where(fin, (ff < .070)*(y > 1.90)*(y < 2.85), (fs < .075)*(X > .62)*(X < 3.05)).astype(bool)
         c[bt] = BOOT; g[bt] = .45
         h = np.where(fin, rivets((ff-.60)*1.5, y)*(y > .9)*(y < 2.85)+rivets(y-1.62, z)*(ff > .1)*(ff < .6), rivets((fs-.60)*1.4, X)*(X > .5)*(X < 3.0)+rivets((fs-.30)*1.4, X)*(X > .6)*(X < 3.0))
         ln = np.where(fin, 0, seam(X-.617)); c = c*(1-.26*ln)[:, None]; col[m] = c; GL[m] = g; H[m] = .0016*h*(~bt)-.0045*ln+.004*bt
+    if PQ.get('matt'):                                                        # dull paint, black in front of the pilot
+        q = key & (mc[..., 2] > .4) & (GL > .8); GL[q] = PQ['matt']; X = np.abs(P[..., 0]); ag = key & (abs(mc[..., 2]-1) < .1) & (P[..., 2] < 2.4) & (P[..., 2] > .42) & (P[..., 1] > .12) & (X < .22+.17*P[..., 2]); col[ag] = (.014, .014, .015); GL[ag] = .18
     if PQ['metal']:                                                           # bare aluminium wherever no paint went on
         q = key & (mc[..., 2] > .4) & (np.ptp(col, axis=-1) < .035) & (col.mean(-1) > .35) & (col.mean(-1) < .78)
         X = np.abs(P[..., 0]); pn = (np.sin(np.floor(P[..., 2]/.93)*12.9+np.floor(X/.66)*7.3+np.floor(P[..., 1]*1.3)*3.1)*.5+.5); col[q] *= (1.02-.13*pn[q])[:, None]; MT[q] = 1; GL[q] = .80-.07*pn[q]
@@ -245,7 +264,7 @@ if not NOBAKE:
     save(lit_mats(EXB)[::4, ::4], 'exterior_LIT.png'); a, nr = paint(EXB, 'ext'); save(a, 'exterior.png'); save(nr, 'exterior_NRM.png'); del a, nr; tick('painted ext')
     for n_ in [k for k in SCH if k]:
         q = ROOT+'/liveries/'+n_+'/objects'; os.makedirs(q, exist_ok=True); a, nr = paint(EXB, 'ext', n_); save(a, '../liveries/'+n_+'/objects/exterior.png')
-        if SCH[n_]['metal']: save(nr, '../liveries/'+n_+'/objects/exterior_NRM.png')
+        if SCH[n_]['metal'] or SCH[n_].get('matt'): save(nr, '../liveries/'+n_+'/objects/exterior_NRM.png')
         del a, nr; tick('painted '+n_)
     a, nr = paint(XT, 'xtr'); save(a, 'extras.png'); save(nr, 'extras_NRM.png')
 # glass: faint blue-grey with a tinted band toward the top; prop disc: radial streaks
