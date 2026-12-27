@@ -95,6 +95,13 @@ def railstrip(name, za, zb, sgn, mat, layer, io, ii, hgt, n=22, drop=.015, **k):
 for s in (-1, 1):
     railstrip('sill%d' % s, Zbow+.005, Zaft-.005, s, 'frame', 'ext', .015, .035, .05, anim=[OPEN])
     railstrip('wsill%d' % s, Zf+.01, 3.355, s, 'frame', 'ext', .008, .03, .03, drop=.11); railstrip('wsilb%d' % s, 3.355, Zbow-.005, s, 'frame', 'ext', .008, .03, .03, n=12)      # inner lip closes the gap down to the glareshield
+def frontstrip():       # joins the two at the very front. Its ends are cut slanted, so they stay inside the strips
+    rows = []
+    for t in stations(-1, 1, 12):
+        q = [body(z, rail(z)+(90-rail(z))*(1-abs(t))) for z in (Zf+.012, Zf+.042)]
+        rows.append([(math.copysign(p[0], t) if t else 0, p[1]+dy, p[2]) for p, dy in ((q[0], -.11), (q[0], .026), (q[1], .026), (q[1], -.11))])
+    grid('wsillf', rows, 'frame', 'ext', closed=True, caps=True)
+frontstrip()
 # glass, outer and inner skins
 for lay, ins, ref in (('gout', 0, 'outward'), ('gin', .006, 'inward')):
     kw = {ref: lambda c: (0, .4, c[2])}
