@@ -55911,11 +55911,23 @@ ANIM_rotate_key -30 -30
 ANIM_rotate_key 30 30
 ANIM_rotate_end
 ANIM_trans 1.556675 0.091324 -1.687658 1.556675 0.091324 -1.687658 0 0 none
+ANIM_trans -1.556675 -0.091324 1.687658 -1.556675 -0.091324 1.687658 0 0 none
+ANIM_rotate_begin 0.988029 -0.091962 0.123863 denzy/walkaround/turn/aileron_left
+ANIM_rotate_key -30 -30
+ANIM_rotate_key 30 30
+ANIM_rotate_end
+ANIM_trans 1.556675 0.091324 -1.687658 1.556675 0.091324 -1.687658 0 0 none
 TRIS 88422 384
 ANIM_end
 ANIM_begin
 ANIM_trans -0.188160 0.006950 3.264070 -0.188160 0.006950 3.264070 0 0 none
 ANIM_rotate_begin 0.995758 0.002920 -0.091960 sim/flightmodel2/wing/elevator1_deg[8]
+ANIM_rotate_key -30 -30
+ANIM_rotate_key 30 30
+ANIM_rotate_end
+ANIM_trans 0.188160 -0.006950 -3.264070 0.188160 -0.006950 -3.264070 0 0 none
+ANIM_trans -0.188160 0.006950 3.264070 -0.188160 0.006950 3.264070 0 0 none
+ANIM_rotate_begin 0.995758 0.002920 -0.091960 denzy/walkaround/turn/elevator
 ANIM_rotate_key -30 -30
 ANIM_rotate_key 30 30
 ANIM_rotate_end
@@ -55938,11 +55950,23 @@ ANIM_rotate_key -30 -30
 ANIM_rotate_key 30 30
 ANIM_rotate_end
 ANIM_trans -1.556675 0.091324 -1.687658 -1.556675 0.091324 -1.687658 0 0 none
+ANIM_trans 1.556675 -0.091324 1.687658 1.556675 -0.091324 1.687658 0 0 none
+ANIM_rotate_begin 0.988029 0.091962 -0.123863 denzy/walkaround/turn/aileron_right
+ANIM_rotate_key -30 -30
+ANIM_rotate_key 30 30
+ANIM_rotate_end
+ANIM_trans -1.556675 0.091324 -1.687658 -1.556675 0.091324 -1.687658 0 0 none
 TRIS 89574 384
 ANIM_end
 ANIM_begin
 ANIM_trans 0.188160 0.006950 3.264070 0.188160 0.006950 3.264070 0 0 none
 ANIM_rotate_begin 0.995758 -0.002920 0.091960 sim/flightmodel2/wing/elevator1_deg[9]
+ANIM_rotate_key -30 -30
+ANIM_rotate_key 30 30
+ANIM_rotate_end
+ANIM_trans -0.188160 -0.006950 -3.264070 -0.188160 -0.006950 -3.264070 0 0 none
+ANIM_trans 0.188160 0.006950 3.264070 0.188160 0.006950 3.264070 0 0 none
+ANIM_rotate_begin 0.995758 -0.002920 0.091960 denzy/walkaround/turn/elevator
 ANIM_rotate_key -30 -30
 ANIM_rotate_key 30 30
 ANIM_rotate_end
@@ -55956,11 +55980,23 @@ ANIM_rotate_key -30 -30
 ANIM_rotate_key 30 30
 ANIM_rotate_end
 ANIM_trans 0.000000 -0.244404 -3.301251 0.000000 -0.244404 -3.301251 0 0 none
+ANIM_trans 0.000000 0.244404 3.301251 0.000000 0.244404 3.301251 0 0 none
+ANIM_rotate_begin 0.000000 0.994809 0.101755 denzy/walkaround/turn/rudder
+ANIM_rotate_key -30 -30
+ANIM_rotate_key 30 30
+ANIM_rotate_end
+ANIM_trans 0.000000 -0.244404 -3.301251 0.000000 -0.244404 -3.301251 0 0 none
 TRIS 90342 384
 ANIM_end
 ANIM_begin
 ANIM_trans 0.000000 -0.015240 -0.121920 0.000000 -0.015240 -0.121920 0 0 none
 ANIM_rotate_begin 0.000000 0.000000 1.000000 sim/flightmodel2/engines/prop_rotation_angle_deg[0]
+ANIM_rotate_key 0 0
+ANIM_rotate_key 360 360
+ANIM_rotate_end
+ANIM_trans 0.000000 0.015240 0.121920 0.000000 0.015240 0.121920 0 0 none
+ANIM_trans 0.000000 -0.015240 -0.121920 0.000000 -0.015240 -0.121920 0 0 none
+ANIM_rotate_begin 0.000000 0.000000 1.000000 denzy/walkaround/turn/prop
 ANIM_rotate_key 0 0
 ANIM_rotate_key 360 360
 ANIM_rotate_end
@@ -55971,6 +56007,12 @@ ANIM_begin
 ANIM_hide 1 1 sim/flightmodel2/engines/prop_is_disc[0]
 ANIM_trans 0.000000 -0.015240 -0.121920 0.000000 -0.015240 -0.121920 0 0 none
 ANIM_rotate_begin 0.000000 0.000000 1.000000 sim/flightmodel2/engines/prop_rotation_angle_deg[0]
+ANIM_rotate_key 0 0
+ANIM_rotate_key 360 360
+ANIM_rotate_end
+ANIM_trans 0.000000 0.015240 0.121920 0.000000 0.015240 0.121920 0 0 none
+ANIM_trans 0.000000 -0.015240 -0.121920 0.000000 -0.015240 -0.121920 0 0 none
+ANIM_rotate_begin 0.000000 0.000000 1.000000 denzy/walkaround/turn/prop
 ANIM_rotate_key 0 0
 ANIM_rotate_key 360 360
 ANIM_rotate_end

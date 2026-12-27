@@ -73,6 +73,7 @@ The plugin in `plugins/DenzyTablet` draws it. It also does the clicking on chock
 - Parked with the battery and engine off and the parking brake on, the pilot is gone and the chocks, tie-downs, tow bar, pitot cover and inlet plugs are out. Switch BATT on or release the brake and they go away, or choose yourself on the tablet
 - Or click on them from outside to take them away, in an outside view or on foot with the WalkAround plugin
 - Look the plane over the same way before a flight: click the fuel caps, oil door, tyres, propeller and control surfaces. It says what you find (fuel in that tank, a flat tyre) and ticks the Outside checklist
+- Hold the mouse on an aileron, the elevator, the rudder or the propeller and drag to move it by hand. Only what you see moves, X-Plane's own controls are not touched. Let go and the surfaces fall back. The propeller is heavy: it follows a little late, and runs on for a bit if you let go while it turns
 - A new flight on the ground starts with the canopy open
 - In the cockpit, moving the view with the arrow keys stops at the glass. WalkAround can still take you outside
 - Cold, damp mornings fog up the glass (with weather set by hand: visibility under about 5 miles, or rain) and frost covers it below zero. A few minutes of warm engine clears it, in mist a little stays until you fly. Or open the canopy for the fog, or tap Wipe the glass on the tablet

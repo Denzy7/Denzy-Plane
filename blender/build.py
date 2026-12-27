@@ -11,7 +11,7 @@ FAST = '--fast' in sys.argv; NOBAKE = '--nobake' in sys.argv
 RES = 1024 if FAST else 2048          # interior; the exterior is twice that
 bpy.ops.wm.read_factory_settings(use_empty=True)
 rad = math.radians
-I2 = 'sim/cockpit2/'; F2 = 'sim/flightmodel2/'
+I2 = 'sim/cockpit2/'; F2 = 'sim/flightmodel2/'; HAND = 'denzy/walkaround/turn/'      # HAND: moved with the mouse on the parked plane, see plugins/DenzyTablet/src/hands.h
 
 # ================================================================= BODY LINES
 Z  = [0, .4, .7, 1.1, 1.8, 2.6, 3.5, 5, 6, 6.5, 8, 9.5, 11.6, 12]
@@ -163,7 +163,7 @@ for s, i1, i2, ih in ((-1, 0, 2, 8), (1, 1, 3, 9)):
          anim=[rot(p, ax, [(0, 0), (30, 30)], F2+'wing/flap1_deg[%d]' % i1)])
     p, ax = hinge(a0, a1, .75, 2)
     surf('aileron%d' % s, [cut(a0, g), cut(a1, -g)], N24, .752, 1, 'wing', inc=2,
-         anim=[rot(p, ax, D30(30), F2+'wing/aileron1_deg[%d]' % i2)])
+         anim=[rot(p, ax, D30(30), F2+'wing/aileron1_deg[%d]' % i2), rot(p, ax, D30(30), HAND+('aileron_left' if s < 0 else 'aileron_right'))])
     HR, HT = (s*.30, 0, 10.0, 1.7), (s*3.1559, 0, 10.5036, 1.1)
     h1 = lerp(HR, HT, 1/9); hin = (s*.05, 0, 9.956, 1.75)
     surf('stab_root%d' % s, [hin, HR, h1], N09, 0, 1, 'tail', inc=TI)
@@ -171,7 +171,7 @@ for s, i1, i2, ih in ((-1, 0, 2, 8), (1, 1, 3, 9)):
     surf('stab_tip%d' % s, [HT]+[(HT[0]+s*.15*math.sin(rad(q)), HT[1], HT[2]+.20*(1-math.cos(rad(q))), HT[3]*(1-.45*(1-math.cos(rad(q)))), max(.10, math.cos(rad(q))**.8)) for q in (15, 30, 45, 58, 70, 80, 87)], N09, 0, 1, 'tail', inc=TI)
     p, ax = hinge(h1, HT, .65, TI)
     surf('elevator%d' % s, [cut(h1, g), cut(HT, -g)], N09, .652, 1, 'tail', inc=TI,
-         anim=[rot(p, ax, D30(30), F2+'wing/elevator1_deg[%d]' % ih)])
+         anim=[rot(p, ax, D30(30), F2+'wing/elevator1_deg[%d]' % ih), rot(p, ax, D30(30), HAND+'elevator')])
 VR, VT_ = (0, .5, 10.0, 2.0), (0, 2.9148, 10.6470, 1.0)
 v1, v0 = lerp(VR, VT_, 1/8), (0, .25, 9.933, 2.1)
 # dorsal fin: concave leading edge running from the canopy fairing up into the fin
@@ -184,15 +184,15 @@ surf('fin_cap', cap, N09, 0, 1, 'tail', vertical=True)
 ha = [(0, a[1], a[2]+.40*a[3]) for a in (v1, VT_)]
 ax = [q-p for p, q in zip(*ha)]; L = math.hypot(*ax); ax = [v/L for v in ax]
 surf('rudder', [(0, v1[1]+.006)+v1[2:], (0, VT_[1]-.006)+VT_[2:]], N09, .652, 1, 'tail', vertical=True,
-     anim=[rot(ha[0], ax, D30(30), F2+'wing/rudder1_deg[10]')])
+     anim=[rot(ha[0], ax, D30(30), F2+'wing/rudder1_deg[10]'), rot(ha[0], ax, D30(30), HAND+'rudder')])
 
 # ---- propeller, spinner, cowl details
 PROP_R = 1.35            # same as _wing/0/_semilen_SEG in the .acf
-PIV = (0, -.05, -.4); SPIN = rot(PIV, (0, 0, 1), [(0, 0), (360, 360)], F2+'engines/prop_rotation_angle_deg[0]')
-lathe('spin_plate', (0, -.05, -.008), (0, 0, -1), [(0, .20), (0, .262), (.03, .264), (.036, .258)], 'metal', 'ext', n=40, anim=[SPIN], sharp=40)
+PIV = (0, -.05, -.4); SPIN = rot(PIV, (0, 0, 1), [(0, 0), (360, 360)], F2+'engines/prop_rotation_angle_deg[0]'); TURN = rot(PIV, (0, 0, 1), [(0, 0), (360, 360)], HAND+'prop')
+lathe('spin_plate', (0, -.05, -.008), (0, 0, -1), [(0, .20), (0, .262), (.03, .264), (.036, .258)], 'metal', 'ext', n=40, anim=[SPIN, TURN], sharp=40)
 lathe('spinner', (0, -.05, -.04), (0, 0, -1),
       [(0, .256)]+[(.80*t, .256*(1-t**1.9)**.80) for t in (.06, .13, .2, .28, .36, .45, .54, .63, .71, .79, .86, .92, .96, .985)]+[(.80, 0)],
-      'chrome', 'ext', n=40, anim=[SPIN], sharp=60)
+      'chrome', 'ext', n=40, anim=[SPIN, TURN], sharp=60)
 _, clark = naca(.035, .4, .12)
 for b in range(3):
     rows = []
@@ -209,7 +209,7 @@ for b in range(3):
             row.append((px*math.cos(q)+r*math.sin(q), -.05+r*math.cos(q)-px*math.sin(q), pz))
         rows.append(row)
     grid('blade%d' % b, rows, 'prop', 'ext', closed=True, caps=True, sharp=50,
-         anim=[hide(1, 1, F2+'engines/prop_is_disc[0]'), SPIN])
+         anim=[hide(1, 1, F2+'engines/prop_is_disc[0]'), SPIN, TURN])
 def inlet(name, zc, tc, dz, dt, s, lip=.016, mat='black', lipmat='fuse', n=36, e=.8):
     """dark opening lying on the body skin with a raised lip"""
     P = []

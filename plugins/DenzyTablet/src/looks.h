@@ -47,8 +47,8 @@ static const char *WREF[NWALK] = {"fuel", "oil", "tyres", "prop", "controls"};
 static const struct { int k; float a[3], b[3], r; const char *n; int d; } LOOK[] = {
     {W_FUEL, {-3, -.30f, 4.55f}, {-3, -.30f, 4.56f}, .14f, "Left fuel cap", 0}, {W_FUEL, {3, -.30f, 4.55f}, {3, -.30f, 4.56f}, .14f, "Right fuel cap", 1}, {W_OIL, {.24f, .30f, 1.08f}, {.24f, .30f, 1.22f}, .13f, "Oil", 0},
     {W_TYRES, {0, -1.55f, 1.65f}, {0, -1.55f, 1.69f}, .22f, "Nose tyre", 0}, {W_TYRES, {-2.55f, -1.45f, 5.5f}, {-2.55f, -1.45f, 5.51f}, .22f, "Left tyre", 1}, {W_TYRES, {2.55f, -1.45f, 5.5f}, {2.55f, -1.45f, 5.51f}, .22f, "Right tyre", 2},
-    {W_PROP, {0, -.05f, -.55f}, {0, -.05f, -.35f}, .30f, "Propeller", 0}, {W_CONTROLS, {-6.3f, -.14f, 5.25f}, {-5.0f, -.24f, 5.45f}, .16f, "Left aileron", 0}, {W_CONTROLS, {6.3f, -.14f, 5.25f}, {5.0f, -.24f, 5.45f}, .16f, "Right aileron", 0},
-    {W_CONTROLS, {-2.5f, .1f, 11.2f}, {2.5f, .1f, 11.2f}, .16f, "Elevator", 0}, {W_CONTROLS, {0, .9f, 11.3f}, {0, 2.6f, 11.5f}, .18f, "Rudder", 0}};
+    {W_PROP, {0, -.05f, -.55f}, {0, -.05f, -.35f}, .30f, "Propeller", 0}, {W_CONTROLS, {-6.3f, -.15f, 5.62f}, {-5.2f, -.27f, 5.78f}, .16f, "Left aileron", 0}, {W_CONTROLS, {6.3f, -.15f, 5.62f}, {5.2f, -.27f, 5.78f}, .16f, "Right aileron", 1},
+    {W_CONTROLS, {-2.5f, .1f, 11.2f}, {2.5f, .1f, 11.2f}, .16f, "Elevator", 2}, {W_CONTROLS, {0, .9f, 11.3f}, {0, 2.6f, 11.5f}, .18f, "Rudder", 3}};
 #define NLOOK (int)(sizeof LOOK/sizeof *LOOK)
 static int seen_[sizeof LOOK/sizeof *LOOK];
 static int walked(int k) { for (int i = 0; i < NLOOK; i++) if (LOOK[i].k == k && !seen_[i]) return 0; return 1; }
@@ -61,6 +61,6 @@ static void found(int i, char *s, int n) {
         case W_TYRES: snprintf(s, n, LV(L_TYRE0+d) > 5.5f ? "%s: FLAT" : "%s: hard, good tread", w); break;
         case W_PROP: snprintf(s, n, "%s: no nicks, nothing loose", w); break;
         case W_CONTROLS: snprintf(s, n, "%s: hinges and rods good", w); break;
-        default: snprintf(s, n, "%s: click to check", w);
+        default: snprintf(s, n, LOOK[i].k == W_PROP || LOOK[i].k == W_CONTROLS ? "%s: hold and move it" : "%s: click to check", w);
     }
 }
