@@ -18,7 +18,7 @@ Flies like a small homebuilt (think BD-5): 70 hp, 410 lb empty, 720 lb max
   ignition key to BOTH, then hold the red START button. CTRL+E still works too
 - With 1 notch of flaps, start raising the nose at 68kias. Lifts off around 80kias after 2550ft, 3400ft to clear 50ft (675 lb, 5300ft elevation)
 - Climb at 95kias
-- Cruise at 8500ft, prop full forward: 130ktas (114kias) at 65% throttle, 171ktas (151kias) at full throttle. Measured at 480 lb (no pilot weight), a bit slower when loaded
+- Cruise at 8500ft, prop full forward, 698 lb: 122ktas (107kias) at 70% throttle, 144ktas (127kias) at 80%, 166ktas (146kias) at full throttle. Below 70% it can't hold that height
 - Trim: flies level near zero trim at about 120kias with a 228 lb pilot. Slower needs some nose up, full throttle needs nose down
 - With full flaps, approach at 80kias. Keep a little power on until just above the runway, it sinks fast at idle
 - Stalls at 65kias clean (horn at 72, the right wing drops) and 62kias with gear and full flaps (horn at 63, it just sinks). Measured at 660 lb, add 3kt at 720 lb
