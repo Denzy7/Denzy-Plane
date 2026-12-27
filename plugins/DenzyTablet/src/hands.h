@@ -1,5 +1,6 @@
 /* Moving the ailerons, elevator, rudder and propeller by hand on a parked plane: hold the mouse on them from outside, or on foot with WalkAround, and drag.
-   Only what you see moves (blender/build.py adds these angles to the 3D parts). X-Plane's own controls and the way it flies are never touched. */
+   Only what you see moves (blender/build.py adds these angles to the 3D parts). X-Plane's own controls and the way it flies are never touched.
+   One exception: with the ignition key on, a good swing turns the real propeller too, and X-Plane decides if the engine catches (mixture, fuel) */
 enum { H_AILERON, H_ELEVATOR, H_RUDDER, H_PROP, NH };
 static float turn[NH], turn_r; static int grab = -1; static float g_at, g_r, pull, spin;      /* spin: how fast the propeller turns, degrees a second; pull: how far the mouse is ahead of it */
 /* degrees, down and right are plus; the right aileron goes the other way. What is held, where along it, how far from the hub */
@@ -25,6 +26,7 @@ static void drag(int mx, int my) {                                 /* turn it un
     }
     if (h == H_PROP) pull = lim(d-g_at, 90); else turn[h] = d;      /* it is heavy: hands() brings it there */
 }
+#define SWING 140                                                  /* degrees a second */
 static void propeller(float dt) {
     if (!still()) { spin = pull = 0; return; }
     int held_ = grab >= 0 && hand_of(grab) == H_PROP; if (!held_) pull = 0;
@@ -34,6 +36,7 @@ static void propeller(float dt) {
         else { spin -= spin*.35f*t; s = 110*t; spin = fabsf(spin) <= s ? 0 : spin-(spin > 0 ? s : -s); }      /* let go: runs on until the engine's friction stops it */
         spin = lim(spin, 600); s = spin*t; turn[H_PROP] = fmodf(turn[H_PROP]+s+360, 360); if (held_) { g_at += s; pull -= s; }
     }
+    if (spin < -SWING && V(IGNKEY) > 0) { SET(TACRAD, 14); spin = pull = 0; if (held_) grab = -1; }      /* 134 rpm, it catches from about 100. The angle goes down as it runs. Hands off! */
 }
 static void hands(float dt) {                                      /* let go: they fall back, the propeller runs on for a bit */
     if (grab >= 0 && !still()) grab = -1;

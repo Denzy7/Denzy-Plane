@@ -136,7 +136,7 @@ static void set(Ref *r, float v) {
 static void run(const char *c) { XPLMCommandRef q = XPLMFindCommand(c); if (q) XPLMCommandOnce(q); }
 #define C2 "sim/cockpit2/"
 #define A2 C2 "engine/actuators/"
-enum { BATT, ALT_, AVI, PUMP, NAV, BCN, STRB, PITOT, LAND, TAXI, CANOPY, BRAKE, FLAP, GEAR, FUELSEL, DIM0, DIM1, FLOOD, BURN, GS, EXTERNAL, GROUND, IAS, ALTFT, VVI, HDG, TAS, OAT, WDIR, WSPD, FUELKG, FF, MASS, RPM, THR, TIME, CX, CY, AVEN, AVBR, AVPW, RENDER, LX, LY, LZ, THE, PHI, PSI, CGY, CGZ, HX, HZ, ELEVM, WXDIR, WXSPD, PROPANG, NREF };
+enum { BATT, ALT_, AVI, PUMP, NAV, BCN, STRB, PITOT, LAND, TAXI, CANOPY, BRAKE, FLAP, GEAR, FUELSEL, DIM0, DIM1, FLOOD, BURN, GS, EXTERNAL, GROUND, IAS, ALTFT, VVI, HDG, TAS, OAT, WDIR, WSPD, FUELKG, FF, MASS, RPM, THR, TIME, CX, CY, AVEN, AVBR, AVPW, RENDER, LX, LY, LZ, THE, PHI, PSI, CGY, CGZ, HX, HZ, ELEVM, WXDIR, WXSPD, PROPANG, IGNKEY, TACRAD, NREF };
 static Ref R[NREF] = {{C2 "electrical/battery_on[0]", 0, 0}, {C2 "electrical/generator_on[0]", 0, 0}, {C2 "switches/avionics_power_on", 0, 0}, {A2 "fuel_pump_on[0]", 0, 0}, {C2 "switches/navigation_lights_on", 0, 0},
     {C2 "switches/beacon_on", 0, 0}, {C2 "switches/strobe_lights_on", 0, 0}, {C2 "ice/ice_pitot_heat_on_pilot", 0, 0}, {C2 "switches/landing_lights_on", 0, 0}, {C2 "switches/taxi_light_on", 0, 0}, {C2 "switches/canopy_open", 0, 0},
     {C2 "controls/parking_brake_ratio", 0, 0}, {C2 "controls/flap_ratio", 0, 0}, {C2 "controls/gear_handle_down", 0, 0}, {C2 "fuel/fuel_tank_selector", 0, 0}, {C2 "switches/instrument_brightness_ratio[0]", 0, 0},
@@ -147,7 +147,7 @@ static Ref R[NREF] = {{C2 "electrical/battery_on[0]", 0, 0}, {C2 "electrical/gen
     {"sim/time/local_time_sec", 0, 0}, {"sim/graphics/view/click_3d_x_pixels", 0, 0}, {"sim/graphics/view/click_3d_y_pixels", 0, 0}, {"avitab/panel_enabled", 0, 0}, {"avitab/brightness", 0, 0}, {"avitab/panel_powered", 0, 0}, {"sim/graphics/view/panel_render_type", 0, 0},
     {"sim/flightmodel/position/local_x", 0, 0}, {"sim/flightmodel/position/local_y", 0, 0}, {"sim/flightmodel/position/local_z", 0, 0}, {"sim/flightmodel/position/theta", 0, 0}, {"sim/flightmodel/position/phi", 0, 0}, {"sim/flightmodel/position/psi", 0, 0},
     {"sim/aircraft/weight/acf_cgY_original", 0, 0}, {"sim/aircraft/weight/acf_cgZ_original", 0, 0}, {"sim/graphics/view/pilots_head_x", 0, 0}, {"sim/graphics/view/pilots_head_z", 0, 0},
-    {"sim/flightmodel/position/elevation", 0, 0}, {"sim/weather/wind_direction_degt", 0, 0}, {"sim/weather/wind_speed_kt", 0, 0}, {"sim/flightmodel2/engines/prop_rotation_angle_deg[0]", 0, 0}};
+    {"sim/flightmodel/position/elevation", 0, 0}, {"sim/weather/wind_direction_degt", 0, 0}, {"sim/weather/wind_speed_kt", 0, 0}, {"sim/flightmodel2/engines/prop_rotation_angle_deg[0]", 0, 0}, {"sim/cockpit2/engine/actuators/ignition_key[0]", 0, 0}, {"sim/flightmodel/engine/POINT_tacrad[0]", 0, 0}};
 #define V(i) get(&R[i])
 #define SET(i,v) set(&R[i], v)
 

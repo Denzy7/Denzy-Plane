@@ -55,6 +55,7 @@ static int walked(int k) { for (int i = 0; i < NLOOK; i++) if (LOOK[i].k == k &&
 static int g_walk(void *p) { return walked((int)(intptr_t)p); }
 static void found(int i, char *s, int n) {
     const char *w = LOOK[i].n; int d = LOOK[i].d;
+    if (LOOK[i].k == W_PROP && V(IGNKEY) > 0) { snprintf(s, n, "%s: IGNITION IS ON, a good swing starts it", w); return; }
     switch (!seen_[i] ? -1 : LOOK[i].k) {
         case W_FUEL: { float g = LV(L_FUEL0+d)/2.72f; snprintf(s, n, g < .5f ? "%s: empty" : "%s: %.1f gal, no water in it", w, g); break; }
         case W_OIL: { float q = LV(L_OIL); snprintf(s, n, q < .5f ? "%s: low, %d%%" : "%s: %d%%, good", w, (int)lroundf(100*q)); break; }
